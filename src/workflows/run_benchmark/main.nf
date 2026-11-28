@@ -1,4 +1,4 @@
-include { checkItemAllowed; paramsetsFromVariants; expandParamsets; methodMatchesParamset; checkMethodAllowed; readTaskResources } from "${meta.resources_dir}/helper.nf"
+include { checkItemAllowed; paramsetsFromVariants; expandParamsets; methodMatchesParamset; checkMethodAllowed; readTaskResources; laminUri } from "${meta.resources_dir}/helper.nf"
 
 workflow auto {
   findStates(params, meta.config)
@@ -66,22 +66,33 @@ metric_run_id = { id, state, comp ->
 }
 
 // the runs of a step that will be attempted: one per component that passes the
-// filter. what a run is, is recorded here rather than derived from its id.
+// filter. what a run is, is recorded here rather than derived from its id. the
+// uids tell which version of the dataset and of the component a run used, so a
+// later benchmark can tell whether it would be any different.
 def attemptedRuns(ch, String step, List components, Closure filter, Closure run_id) {
   ch.flatMap{ id, state ->
+    def component_uids = state.component_uids ? readYaml(state.component_uids) : [:]
     components
       .findAll{ comp -> filter(id, state, comp) }
       .collect{ comp ->
         def new_id = run_id(id, state, comp)
         def run = [
           run_id: new_id,
+          // the run of which this run used the output
+          parent_run_id: step == "method" ? null : id,
           step: step,
           dataset_id: state.dataset_uns.dataset_id,
           normalization_id: state.dataset_uns.normalization_id,
           method_id: step == "method" ? comp.config.name : state.method_id,
           paramset_id: state.paramset_name,
           paramset: state.paramset,
-          metric_component: step == "metric" ? comp.config.name : null
+          metric_component: step == "metric" ? comp.config.name : null,
+          component_uid: component_uids[comp.config.namespace + "/" + comp.config.name],
+          dataset_artifacts: [
+            train: laminUri(state.input_train),
+            test: laminUri(state.input_test),
+            solution: laminUri(state.input_solution)
+          ]
         ]
         [new_id, [run: run]]
       }

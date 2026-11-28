@@ -35,6 +35,23 @@ argument_groups:
             * `task_info.yaml`: the task info
             * `runs.yaml`: every run of a method or metric that was attempted, with what it is, whether it succeeded, the resources it used and where its output is stored (see `--store_steps`)
         default: results
+  - name: Versions
+    description: |
+      Each run in `runs.yaml` is recorded with the version of the dataset and of the
+      component it used, so a later benchmark can tell whether a run would be any
+      different. The version of a dataset is the uri of its files in LaminDB, if they
+      were passed as `lamin://` uris.
+    arguments:
+      - name: "--component_uids"
+        type: file
+        direction: input
+        required: false
+        description: |
+          A yaml file with the uid of the LaminDB transform of each method and metric,
+          by `<namespace>/<name>`, e.g.:
+
+            methods/logistic_regression: Kd9wBqdSyZ9P0000
+            metrics/accuracy: 4uLmB1sXvz3h0001
   - name: Intermediate outputs
     description: |
       By default, only the results are published. The outputs of the methods and

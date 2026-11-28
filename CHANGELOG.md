@@ -32,6 +32,8 @@
 
 * `run_benchmark`: the results contain a `runs.yaml` with every run of a method or metric that was attempted: what it is, whether it succeeded, the resources it used and where its output is stored (PR #24).
 
+* `run_benchmark`: each run in `runs.yaml` records the version of what it used: the `lamin://` uris of the dataset, and the uid of the LaminDB transform of the component, passed with `--component_uids` (PR #24).
+
 ## MAJOR CHANGES
 
 * Updated `api` files (PR #5).
