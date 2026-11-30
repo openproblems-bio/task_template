@@ -84,7 +84,7 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
           dataset_id: state.dataset_uns.dataset_id,
           normalization_id: state.dataset_uns.normalization_id,
           method_id: step == "method" ? comp.config.name : state.method_id,
-          paramset_id: state.paramset_name,
+          paramset_name: state.paramset_name,
           paramset: state.paramset,
           metric_component: step == "metric" ? comp.config.name : null,
           component_uid: component_uids[comp.config.namespace + "/" + comp.config.name],
@@ -213,7 +213,7 @@ workflow run_wf {
     // runs that produced them, so their resource usage can be found in the trace
     | map{ id, state ->
       def score_uns = readJson(state.metric_output) + [
-        paramset_id: state.paramset_name,
+        paramset_name: state.paramset_name,
         paramset: state.paramset,
         metric_component: state.metric_id,
         metric_run_id: id,
