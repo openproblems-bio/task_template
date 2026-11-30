@@ -20,6 +20,11 @@ argument_groups:
         direction: input
         required: true
   - name: Outputs
+    description: |
+      Next to the results, a `report/` directory is published with the results processed
+      as they are for the website, a quality control and an html report, made by
+      `reporting/process_task_results`. It is for reviewing the run: if making it fails,
+      the results are published all the same.
     arguments:
       - name: "--output_results"
         type: file
@@ -134,6 +139,8 @@ resources:
 
 dependencies:
   - name: utils/extract_uns_metadata
+    repository: openproblems
+  - name: reporting/process_task_results
     repository: openproblems
   - name: control_methods/true_labels
   - name: control_methods/random_labels

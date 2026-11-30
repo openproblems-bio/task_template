@@ -238,12 +238,12 @@ workflow run_wf {
   finished_ch = finishedRuns(method_ch, "method", "method_output")
     | mix(finishedRuns(metric_ch, "metric", "metric_output"))
 
-  // store the outputs of the steps listed in --store_steps. the process that
-  // does so gets its own tag, so its trace is not mistaken for that of the run
-  finished_ch
+  // the outputs of the steps listed in --store_steps, published below. the
+  // process that does so gets its own tag, so its trace is not mistaken for
+  // that of the run
+  stored_files_ch = finished_ch
     | filter{ id, state -> state.run.output }
     | map{ id, state -> ["store:" + id, [state.output_file], [state.run.output]] }
-    | publishFilesProc
 
   finished_runs_ch = finished_ch
     | joinStates { ids, states ->
@@ -316,6 +316,49 @@ workflow run_wf {
 
       [ids[0], [output_results: results_dir, _meta: merged._meta]]
     }
+
+  /*****************
+   * REPORT ON RUN *
+   *****************/
+  // process the results as for the website, to review the quality control of
+  // this run. a failure in these steps is ignored (see the labels configs in
+  // common/nextflow_helpers), and the report is published on its own, so it
+  // never holds up the results.
+  report_files_ch = output_ch
+    | process_task_results.run(
+      fromState: { id, state ->
+        def results_dir = state.output_results
+        [
+          input_task_info: results_dir.resolve("task_info.yaml"),
+          input_dataset_info: results_dir.resolve("dataset_uns.yaml"),
+          input_method_configs: results_dir.resolve("method_configs.yaml"),
+          input_metric_configs: results_dir.resolve("metric_configs.yaml"),
+          input_scores: results_dir.resolve("score_uns.yaml"),
+          input_runs: results_dir.resolve("runs.yaml")
+        ]
+      },
+      toState: { id, output, state -> output }
+    )
+    | map { id, state ->
+      def files = [
+        output_combined: "task_results.json",
+        output_report: "report.html",
+        output_quality_control: "quality_control.json",
+        output_results: "results.json",
+        output_task_info: "task_info.json",
+        output_dataset_info: "dataset_info.json",
+        output_method_info: "method_info.json",
+        output_metric_info: "metric_info.json"
+      ].findAll { key, name -> state[key] }
+      ["report", files.collect{ key, name -> state[key] }, files.collect{ key, name -> "report/" + name }]
+    }
+
+  /***********************
+   * PUBLISH OTHER FILES *
+   ***********************/
+  stored_files_ch
+    | mix(report_files_ch)
+    | publishFilesProc
 
   emit:
   output_ch

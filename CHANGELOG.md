@@ -34,6 +34,8 @@
 
 * `run_benchmark`: each run in `runs.yaml` records the version of what it used: the `lamin://` uris of the dataset, and the uid of the LaminDB transform of the component, passed with `--component_uids` (PR #24).
 
+* `run_benchmark`: publish a `report/` next to the results, made with `reporting/process_task_results`, to review the quality control of a run; if making it fails, the results are published all the same (PR #24).
+
 ## MAJOR CHANGES
 
 * Updated `api` files (PR #5).
