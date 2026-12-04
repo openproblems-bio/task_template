@@ -32,6 +32,8 @@
 
 * `run_benchmark`: the results contain a `runs.yaml` with every run of a method or metric that was attempted: what it is, whether it succeeded, the resources it used and where its output is stored (PR #24).
 
+* `run_benchmark`: if the Nextflow trace is enabled, each run in `runs.yaml` also records its exit code, its work directory, earlier attempts, and for a failed run the last lines of its stderr (PR #24).
+
 * `run_benchmark`: each run in `runs.yaml` records the version of what it used: the `lamin://` uris of the dataset, and the uid of the LaminDB transform of the component, passed with `--component_uids` (PR #24).
 
 * `run_benchmark`: publish a `report/` next to the results, made with `reporting/process_task_results`, to review the quality control of a run; if making it fails, the results are published all the same (PR #24).

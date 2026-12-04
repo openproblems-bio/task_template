@@ -1,4 +1,4 @@
-include { checkItemAllowed; paramsetsFromVariants; expandParamsets; methodMatchesParamset; checkMethodAllowed; readTaskResources; laminUri } from "${meta.resources_dir}/helper.nf"
+include { checkItemAllowed; paramsetsFromVariants; expandParamsets; methodMatchesParamset; checkMethodAllowed; readTaskResources; readTaskAttempts; laminUri } from "${meta.resources_dir}/helper.nf"
 
 workflow auto {
   findStates(params, meta.config)
@@ -102,13 +102,14 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
 // the runs of a step that finished, with the resources they used. if the step
 // is listed in --store_steps, the output of a run is published at its id, so
 // next to the outputs of the steps it was derived from.
-def finishedRuns(ch, String step, String key) {
+def finishedRuns(ch, String step) {
   ch.map{ id, state ->
-    def run = [run_id: id, resources: readTaskResources(state[key])]
+    def output_file = state[step + "_output"]
+    def run = [run_id: id, resources: readTaskResources(output_file)]
     if (step in (state.store_steps ?: [])) {
       run.output = id + "/" + store_filenames[step]
     }
-    [id, [run: run, output_file: state[key]]]
+    [id, [run: run, output_file: output_file]]
   }
 }
 
@@ -235,8 +236,8 @@ workflow run_wf {
       ["output", [attempted_runs: states.collect{it.run}]]
     }
 
-  finished_ch = finishedRuns(method_ch, "method", "method_output")
-    | mix(finishedRuns(metric_ch, "metric", "metric_output"))
+  finished_ch = finishedRuns(method_ch, "method")
+    | mix(finishedRuns(metric_ch, "metric"))
 
   // the outputs of the steps listed in --store_steps, published below. the
   // process that does so gets its own tag, so its trace is not mistaken for
@@ -294,10 +295,35 @@ workflow run_wf {
       def merged = states.inject([:]) { acc, m -> acc + m }
 
       // a run that was attempted but did not finish, failed
+      def attempted_runs = merged.attempted_runs ?: []
       def finished_runs = (merged.finished_runs ?: []).collectEntries{ [it.run_id, it] }
-      def runs = (merged.attempted_runs ?: []).collect{ run ->
+
+      // how each attempt at a run ended, as listed in the trace file of nextflow:
+      // the exit code, the work directory, and for a failed run, the resources it
+      // used and the last lines of its stderr. empty if the trace is not enabled.
+      def attempts = readTaskAttempts(attempted_runs.collect{ it.run_id })
+
+      def runs = attempted_runs.collect{ run ->
         def finished = finished_runs[run.run_id]
-        run + (finished ? [status: "succeeded"] + finished : [status: "failed"])
+        def run_attempts = attempts[run.run_id] ?: []
+        def last_attempt = run_attempts ? run_attempts.last() : [:]
+        def record = run + [status: finished ? "succeeded" : "failed"]
+        if (last_attempt.exit_code != null) {
+          // 0: succeeded, 99: not applicable to this dataset,
+          // 130-145: killed, usually for using too much memory or time
+          record.exit_code = last_attempt.exit_code
+        }
+        record += finished ?: last_attempt.subMap(["resources", "error"])
+        if (run_attempts.size() > 1) {
+          // the attempts before the last one, e.g. when a run was retried with more memory
+          record.previous_attempts = run_attempts.init().collect{
+            it.subMap(["exit_code", "resources", "error", "work_dir"])
+          }
+        }
+        if (last_attempt.work_dir) {
+          record.work_dir = last_attempt.work_dir
+        }
+        record
       }
 
       // store the scores, runs, dataset metadata, component configs and task info in one directory
