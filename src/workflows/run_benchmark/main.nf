@@ -99,13 +99,17 @@ def attemptedRuns(ch, String step, List components, Closure filter, Closure run_
   }
 }
 
-// the runs of a step that finished, with the resources they used. if the step
-// is listed in --store_steps, the output of a run is published at its id, so
-// next to the outputs of the steps it was derived from.
+// the runs of a step that finished, with the resources they used, and for a
+// metric, its scores. if the step is listed in --store_steps, the output of a
+// run is published at its id, so next to the outputs of the steps it was
+// derived from.
 def finishedRuns(ch, String step) {
   ch.map{ id, state ->
     def output_file = state[step + "_output"]
     def run = [run_id: id, resources: readTaskResources(output_file)]
+    if (state.score_uns) {
+      run += state.score_uns.subMap(["metric_ids", "metric_values"])
+    }
     if (step in (state.store_steps ?: [])) {
       run.output = id + "/" + store_filenames[step]
     }
@@ -207,11 +211,10 @@ workflow run_wf {
       }
     )
 
-  score_ch = metric_ch
-
-    // read the scores, tagged with the paramset used for the method (null for
-    // control methods and methods without paramsets) and with the ids of the
-    // runs that produced them, so their resource usage can be found in the trace
+  // read the scores, tagged with the paramset used for the method (null for
+  // control methods and methods without paramsets) and with the ids of the
+  // runs that produced them, so their resource usage can be found in the trace
+  scored_ch = metric_ch
     | map{ id, state ->
       def score_uns = readJson(state.metric_output) + [
         paramset_name: state.paramset_name,
@@ -223,6 +226,7 @@ workflow run_wf {
       [id, state + [score_uns: score_uns]]
     }
 
+  score_ch = scored_ch
     | joinStates { ids, states ->
       ["output", [score_uns: states.collect{it.score_uns}]]
     }
@@ -237,7 +241,7 @@ workflow run_wf {
     }
 
   finished_ch = finishedRuns(method_ch, "method")
-    | mix(finishedRuns(metric_ch, "metric"))
+    | mix(finishedRuns(scored_ch, "metric"))
 
   // the outputs of the steps listed in --store_steps, published below. the
   // process that does so gets its own tag, so its trace is not mistaken for
