@@ -8,7 +8,7 @@
 
 * All datasets, solutions and predictions are AnnData zarr stores (`*.anndata.zarr`) instead of h5ad files, and metrics write their scores to a json file (PR #24).
 
-* The test resources are stored in LaminDB (`openproblems/data-dev`) instead of S3, and are created by `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py` (PR #24).
+* The test resources are stored in LaminDB (`openproblems-bio/openproblems-staging`) instead of S3, and are created by `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py` (PR #24).
 
 * `run_benchmark`: write the results to one `--output_results` directory instead of five separate yaml outputs (PR #24).
 
