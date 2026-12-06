@@ -12,6 +12,8 @@
 
 * `run_benchmark`: write the results to one `--output_results` directory instead of five separate yaml outputs (PR #24).
 
+* `run_benchmark`: `--component_uids` takes the uids directly, as `<namespace>/<name>:<uid>`, instead of a yaml file (PR #25).
+
 * `run_benchmark`: the id of a run is the chain of steps that led to it (`<dataset_id>/<method_id>/<paramset_name>/<metric_id>`), and scores are tagged with `run_ids`, `metric_component` and `metric_run_id` (PR #24).
 
 ## NEW FUNCTIONALITY
