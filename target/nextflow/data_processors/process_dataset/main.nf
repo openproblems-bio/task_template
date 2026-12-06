@@ -3054,7 +3054,7 @@ meta = [
           "summary" : "A subset of the common dataset.",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "layers" : [
                 {
                   "type" : "integer",
@@ -3128,7 +3128,8 @@ meta = [
                   "name" : "dataset_reference",
                   "type" : "string",
                   "description" : "Bibtex reference of the paper in which the dataset was published.",
-                  "required" : false
+                  "required" : false,
+                  "multiple" : true
                 },
                 {
                   "name" : "dataset_summary",
@@ -3158,7 +3159,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/common/cxg_mouse_pancreas_atlas/dataset.h5ad"
+            "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3171,10 +3172,10 @@ meta = [
           "type" : "file",
           "name" : "--output_train",
           "label" : "Training data",
-          "summary" : "The training data in h5ad format",
+          "summary" : "The training data.",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "layers" : [
                 {
                   "type" : "integer",
@@ -3242,7 +3243,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/train.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/train.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3258,7 +3259,7 @@ meta = [
           "summary" : "The subset of molecules used for the test dataset",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "layers" : [
                 {
                   "type" : "integer",
@@ -3320,7 +3321,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/test.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/test.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3336,7 +3337,7 @@ meta = [
           "summary" : "The solution for the test data",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "layers" : [
                 {
                   "type" : "integer",
@@ -3410,7 +3411,8 @@ meta = [
                   "name" : "dataset_reference",
                   "type" : "string",
                   "description" : "Bibtex reference of the paper in which the dataset was published.",
-                  "required" : false
+                  "required" : false,
+                  "multiple" : true
                 },
                 {
                   "name" : "dataset_summary",
@@ -3440,7 +3442,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3599,7 +3601,19 @@ meta = [
       "type" : "docker",
       "id" : "docker",
       "image" : "openproblems/base_python:1",
-      "namespace_separator" : "/"
+      "namespace_separator" : "/",
+      "setup" : [
+        {
+          "type" : "docker",
+          "env" : [
+            "ANNDATA_AUTO_SHARD_ZARR_V3=1",
+            "OMP_NUM_THREADS=4",
+            "OPENBLAS_NUM_THREADS=4",
+            "MKL_NUM_THREADS=4",
+            "NUMBA_NUM_THREADS=4"
+          ]
+        }
+      ]
     }
   ],
   "build_info" : {
@@ -3608,7 +3622,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/data_processors/process_dataset",
     "viash_version" : "0.9.7",
-    "git_commit" : "3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5",
+    "git_commit" : "044390a12a58c684462a9e0c94487402b221b9fe",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3621,14 +3635,13 @@ meta = [
       "image" : "thumbnail.svg",
       "test_resources" : [
         {
-          "type" : "s3",
-          "path" : "s3://openproblems-data/resources_test/common/cxg_mouse_pancreas_atlas/",
-          "dest" : "resources_test/common/cxg_mouse_pancreas_atlas"
+          "path" : "lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005",
+          "dest" : "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
         },
         {
-          "type" : "s3",
-          "path" : "s3://openproblems-data/resources_test/task_template/",
-          "dest" : "resources_test/task_template"
+          "path" : "lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002",
+          "dest" : "resources_test/task_template/cxg_mouse_pancreas_atlas",
+          "strip_prefix" : "resources_test/task_template/cxg_mouse_pancreas_atlas/"
         }
       ]
     },
@@ -3644,7 +3657,7 @@ meta = [
     "source" : "src",
     "target" : "target",
     "config_mods" : [
-      ".runners[.type == \\"nextflow\\"].config.labels := { lowmem : \\"memory = 20.Gb\\", midmem : \\"memory = 50.Gb\\", highmem : \\"memory = 100.Gb\\", lowcpu : \\"cpus = 5\\", midcpu : \\"cpus = 15\\", highcpu : \\"cpus = 30\\", lowtime : \\"time = 1.h\\", midtime : \\"time = 4.h\\", hightime : \\"time = 8.h\\", veryhightime : \\"time = 24.h\\" }\n"
+      ".runners[.type == \\"nextflow\\"].config.labels := { lowmem : \\"memory = 20.Gb\\", midmem : \\"memory = 50.Gb\\", highmem : \\"memory = 100.Gb\\", lowcpu : \\"cpus = 5\\", midcpu : \\"cpus = 15\\", highcpu : \\"cpus = 30\\", lowtime : \\"time = 1.h\\", midtime : \\"time = 4.h\\", hightime : \\"time = 8.h\\", veryhightime : \\"time = 24.h\\" }\n.engines[.type == \\"docker\\"].setup += { type: \\"docker\\", env: [\\"ANNDATA_AUTO_SHARD_ZARR_V3=1\\", \\"OMP_NUM_THREADS=4\\", \\"OPENBLAS_NUM_THREADS=4\\", \\"MKL_NUM_THREADS=4\\", \\"NUMBA_NUM_THREADS=4\\"] }\n"
     ],
     "authors" : [
       {
@@ -3749,7 +3762,7 @@ if par["seed"] is not None:
     np.random.seed(par["seed"])
 
 print(">> Load data", flush=True)
-adata = ad.read_h5ad(par["input"])
+adata = ad.read_zarr(par["input"])
 print("input:", adata)
 
 print(f">> Process data using {par['method']} method")
@@ -3797,9 +3810,9 @@ output_solution = subset_h5ad_by_format(
 )
 
 print(">> Writing data", flush=True)
-output_train.write_h5ad(par["output_train"])
-output_test.write_h5ad(par["output_test"])
-output_solution.write_h5ad(par["output_solution"])
+output_train.write_zarr(par["output_train"])
+output_test.write_zarr(par["output_test"])
+output_solution.write_zarr(par["output_solution"])
 VIASHMAIN
 python -B "$tempscript"
 '''

@@ -7,10 +7,10 @@ argument_groups:
   - type: "file"
     name: "--input_train"
     label: "Training data"
-    summary: "The training data in h5ad format"
+    summary: "The training data."
     info:
       format:
-        type: "h5ad"
+        type: "anndata_zarr"
         layers:
         - type: "integer"
           name: "counts"
@@ -54,7 +54,7 @@ argument_groups:
           description: "Which normalization was used"
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/train.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/train.anndata.zarr"
     must_exist: true
     create_parent: true
     required: true
@@ -67,7 +67,7 @@ argument_groups:
     summary: "The subset of molecules used for the test dataset"
     info:
       format:
-        type: "h5ad"
+        type: "anndata_zarr"
         layers:
         - type: "integer"
           name: "counts"
@@ -107,7 +107,7 @@ argument_groups:
           description: "Which normalization was used"
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/test.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/test.anndata.zarr"
     must_exist: true
     create_parent: true
     required: true
@@ -120,7 +120,7 @@ argument_groups:
     summary: "The solution for the test data"
     info:
       format:
-        type: "h5ad"
+        type: "anndata_zarr"
         layers:
         - type: "integer"
           name: "counts"
@@ -171,6 +171,7 @@ argument_groups:
           type: "string"
           description: "Bibtex reference of the paper in which the dataset was published."
           required: false
+          multiple: true
         - name: "dataset_summary"
           type: "string"
           description: "Short description of the dataset."
@@ -188,7 +189,7 @@ argument_groups:
           description: "Which normalization was used"
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
     must_exist: true
     create_parent: true
     required: true
@@ -196,62 +197,64 @@ argument_groups:
     multiple: false
     multiple_sep: ";"
 - name: "Outputs"
+  description: "Next to the results, a `report/` directory is published with the results\
+    \ processed\nas they are for the website, a quality control and an html report,\
+    \ made by\n`reporting/process_task_results`. It is for reviewing the run: if making\
+    \ it fails,\nthe results are published all the same.\n"
   arguments:
   - type: "file"
-    name: "--output_scores"
-    description: "A yaml file containing the scores of each of the methods"
+    name: "--output_results"
+    description: "A directory containing the results of the benchmark:\n\n  * `score_uns.yaml`:\
+      \ the scores of each of the methods\n  * `dataset_uns.yaml`: the metadata of\
+      \ the datasets\n  * `method_configs.yaml`: the configs of the methods\n  * `metric_configs.yaml`:\
+      \ the configs of the metrics\n  * `task_info.yaml`: the task info\n  * `runs.yaml`:\
+      \ every run of a method or metric that was attempted, with what it is, whether\
+      \ it succeeded, the resources it used and where its output is stored (see `--store_steps`)\n"
     info: null
     default:
-    - "score_uns.yaml"
+    - "results"
     must_exist: true
     create_parent: true
     required: true
     direction: "output"
     multiple: false
     multiple_sep: ";"
+- name: "Versions"
+  description: "Each run in `runs.yaml` is recorded with the version of the dataset\
+    \ and of the\ncomponent it used, so a later benchmark can tell whether a run would\
+    \ be any\ndifferent. The version of a dataset is the uri of its files in LaminDB,\
+    \ if they\nwere passed as `lamin://` uris.\n"
+  arguments:
   - type: "file"
-    name: "--output_method_configs"
+    name: "--component_uids"
+    description: "A yaml file with the uid of the LaminDB transform of each method\
+      \ and metric,\nby `<namespace>/<name>`, e.g.:\n\n  methods/logistic_regression:\
+      \ Kd9wBqdSyZ9P0000\n  metrics/accuracy: 4uLmB1sXvz3h0001\n"
     info: null
-    default:
-    - "method_configs.yaml"
     must_exist: true
     create_parent: true
-    required: true
-    direction: "output"
+    required: false
+    direction: "input"
     multiple: false
     multiple_sep: ";"
-  - type: "file"
-    name: "--output_metric_configs"
+- name: "Intermediate outputs"
+  description: "By default, only the results are published. The outputs of the methods\
+    \ and\nmetrics stay in the Nextflow work directory.\n"
+  arguments:
+  - type: "string"
+    name: "--store_steps"
+    description: "The steps of which the outputs are published as well, next to the\
+      \ results.\nThe output of a step is stored at the id of its run, e.g.\n`<dataset_id>/<method_id>/<paramset_name>/prediction.anndata.zarr`.\
+      \ The dataset,\nmethod, paramset and metric of each stored output are listed\
+      \ in `runs.yaml`\nin the results, so they do not need to be derived from its\
+      \ path.\n"
     info: null
-    default:
-    - "metric_configs.yaml"
-    must_exist: true
-    create_parent: true
-    required: true
-    direction: "output"
-    multiple: false
-    multiple_sep: ";"
-  - type: "file"
-    name: "--output_dataset_info"
-    info: null
-    default:
-    - "dataset_uns.yaml"
-    must_exist: true
-    create_parent: true
-    required: true
-    direction: "output"
-    multiple: false
-    multiple_sep: ";"
-  - type: "file"
-    name: "--output_task_info"
-    info: null
-    default:
-    - "task_info.yaml"
-    must_exist: true
-    create_parent: true
-    required: true
-    direction: "output"
-    multiple: false
+    required: false
+    choices:
+    - "method"
+    - "metric"
+    direction: "input"
+    multiple: true
     multiple_sep: ";"
 - name: "Method filtering"
   description: "Use these arguments to filter methods by name. By default, all methods\
@@ -342,6 +345,11 @@ dependencies:
     type: "github"
     repo: "openproblems-bio/openproblems"
     tag: "build/main"
+- name: "reporting/process_task_results"
+  repository:
+    type: "github"
+    repo: "openproblems-bio/openproblems"
+    tag: "build/main"
 - name: "control_methods/true_labels"
   repository:
     type: "local"
@@ -394,10 +402,11 @@ build_info:
   output: "target/nextflow/workflows/run_benchmark"
   executable: "target/nextflow/workflows/run_benchmark/main.nf"
   viash_version: "0.9.7"
-  git_commit: "3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5"
+  git_commit: "044390a12a58c684462a9e0c94487402b221b9fe"
   git_remote: "https://github.com/openproblems-bio/task_template"
   dependencies:
   - "target/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/utils/extract_uns_metadata"
+  - "target/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/reporting/process_task_results"
   - "target/nextflow/control_methods/true_labels"
   - "target/nextflow/control_methods/random_labels"
   - "target/nextflow/methods/logistic_regression"
@@ -420,12 +429,11 @@ package_config:
   info:
     image: "thumbnail.svg"
     test_resources:
-    - type: "s3"
-      path: "s3://openproblems-data/resources_test/common/cxg_mouse_pancreas_atlas/"
-      dest: "resources_test/common/cxg_mouse_pancreas_atlas"
-    - type: "s3"
-      path: "s3://openproblems-data/resources_test/task_template/"
-      dest: "resources_test/task_template"
+    - path: "lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005"
+      dest: "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
+    - path: "lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002"
+      dest: "resources_test/task_template/cxg_mouse_pancreas_atlas"
+      strip_prefix: "resources_test/task_template/cxg_mouse_pancreas_atlas/"
   repositories:
   - type: "github"
     name: "openproblems"
@@ -439,7 +447,9 @@ package_config:
     , midmem : \"memory = 50.Gb\", highmem : \"memory = 100.Gb\", lowcpu : \"cpus\
     \ = 5\", midcpu : \"cpus = 15\", highcpu : \"cpus = 30\", lowtime : \"time = 1.h\"\
     , midtime : \"time = 4.h\", hightime : \"time = 8.h\", veryhightime : \"time =\
-    \ 24.h\" }\n"
+    \ 24.h\" }\n.engines[.type == \"docker\"].setup += { type: \"docker\", env: [\"\
+    ANNDATA_AUTO_SHARD_ZARR_V3=1\", \"OMP_NUM_THREADS=4\", \"OPENBLAS_NUM_THREADS=4\"\
+    , \"MKL_NUM_THREADS=4\", \"NUMBA_NUM_THREADS=4\"] }\n"
   authors:
   - name: "John Doe"
     roles:

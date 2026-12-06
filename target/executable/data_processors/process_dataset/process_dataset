@@ -445,10 +445,15 @@ function ViashDockerfile {
     cat << 'VIASHDOCKER'
 FROM openproblems/base_python:1
 ENTRYPOINT []
+ENV ANNDATA_AUTO_SHARD_ZARR_V3=1
+ENV OMP_NUM_THREADS=4
+ENV OPENBLAS_NUM_THREADS=4
+ENV MKL_NUM_THREADS=4
+ENV NUMBA_NUM_THREADS=4
 LABEL org.opencontainers.image.description="Companion container for running component data_processors process_dataset"
-LABEL org.opencontainers.image.created="2026-09-22T13:00:25Z"
+LABEL org.opencontainers.image.created="2026-12-06T07:27:18Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_template"
-LABEL org.opencontainers.image.revision="3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5"
+LABEL org.opencontainers.image.revision="044390a12a58c684462a9e0c94487402b221b9fe"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -571,21 +576,23 @@ function ViashHelp {
   echo "Arguments:"
   echo "    --input"
   echo "        type: file, required parameter, file must exist"
-  echo "        example: resources_test/common/cxg_mouse_pancreas_atlas/dataset.h5ad"
+  echo "        example:"
+  echo "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
   echo ""
   echo "    --output_train"
   echo "        type: file, required parameter, output, file must exist"
   echo "        example:"
-  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/train.h5ad"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/train.anndata.zarr"
   echo ""
   echo "    --output_test"
   echo "        type: file, required parameter, output, file must exist"
-  echo "        example: resources_test/task_template/cxg_mouse_pancreas_atlas/test.h5ad"
+  echo "        example:"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/test.anndata.zarr"
   echo ""
   echo "    --output_solution"
   echo "        type: file, required parameter, output, file must exist"
   echo "        example:"
-  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
   echo ""
   echo "    --method"
   echo "        type: string"
@@ -1224,7 +1231,7 @@ if par["seed"] is not None:
     np.random.seed(par["seed"])
 
 print(">> Load data", flush=True)
-adata = ad.read_h5ad(par["input"])
+adata = ad.read_zarr(par["input"])
 print("input:", adata)
 
 print(f">> Process data using {par['method']} method")
@@ -1272,9 +1279,9 @@ output_solution = subset_h5ad_by_format(
 )
 
 print(">> Writing data", flush=True)
-output_train.write_h5ad(par["output_train"])
-output_test.write_h5ad(par["output_test"])
-output_solution.write_h5ad(par["output_solution"])
+output_train.write_zarr(par["output_train"])
+output_test.write_zarr(par["output_test"])
+output_solution.write_zarr(par["output_solution"])
 VIASHMAIN
 python -B "\$tempscript" &
 wait "\$!"

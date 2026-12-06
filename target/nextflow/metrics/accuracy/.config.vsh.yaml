@@ -10,7 +10,7 @@ argument_groups:
     summary: "The solution for the test data"
     info:
       format:
-        type: "h5ad"
+        type: "anndata_zarr"
         layers:
         - type: "integer"
           name: "counts"
@@ -61,6 +61,7 @@ argument_groups:
           type: "string"
           description: "Bibtex reference of the paper in which the dataset was published."
           required: false
+          multiple: true
         - name: "dataset_summary"
           type: "string"
           description: "Short description of the dataset."
@@ -78,7 +79,7 @@ argument_groups:
           description: "Which normalization was used"
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
     must_exist: true
     create_parent: true
     required: true
@@ -91,7 +92,7 @@ argument_groups:
     summary: "A predicted dataset as output by a method."
     info:
       format:
-        type: "h5ad"
+        type: "anndata_zarr"
         obs:
         - type: "string"
           name: "label_pred"
@@ -111,7 +112,7 @@ argument_groups:
           description: "A unique identifier for the method"
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.anndata.zarr"
     must_exist: true
     create_parent: true
     required: true
@@ -124,8 +125,8 @@ argument_groups:
     summary: "File indicating the score of a metric."
     info:
       format:
-        type: "h5ad"
-        uns:
+        type: "json"
+        keys:
         - type: "string"
           name: "dataset_id"
           description: "A unique identifier for the dataset"
@@ -150,7 +151,7 @@ argument_groups:
           multiple: true
           required: true
     example:
-    - "resources_test/task_template/cxg_mouse_pancreas_atlas/score.h5ad"
+    - "resources_test/task_template/cxg_mouse_pancreas_atlas/score.json"
     must_exist: true
     create_parent: true
     required: true
@@ -242,6 +243,13 @@ engines:
     packages:
     - "scikit-learn"
     upgrade: true
+  - type: "docker"
+    env:
+    - "ANNDATA_AUTO_SHARD_ZARR_V3=1"
+    - "OMP_NUM_THREADS=4"
+    - "OPENBLAS_NUM_THREADS=4"
+    - "MKL_NUM_THREADS=4"
+    - "NUMBA_NUM_THREADS=4"
   entrypoint: []
   cmd: null
 build_info:
@@ -251,7 +259,7 @@ build_info:
   output: "target/nextflow/metrics/accuracy"
   executable: "target/nextflow/metrics/accuracy/main.nf"
   viash_version: "0.9.7"
-  git_commit: "3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5"
+  git_commit: "044390a12a58c684462a9e0c94487402b221b9fe"
   git_remote: "https://github.com/openproblems-bio/task_template"
 package_config:
   name: "task_template"
@@ -271,12 +279,11 @@ package_config:
   info:
     image: "thumbnail.svg"
     test_resources:
-    - type: "s3"
-      path: "s3://openproblems-data/resources_test/common/cxg_mouse_pancreas_atlas/"
-      dest: "resources_test/common/cxg_mouse_pancreas_atlas"
-    - type: "s3"
-      path: "s3://openproblems-data/resources_test/task_template/"
-      dest: "resources_test/task_template"
+    - path: "lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005"
+      dest: "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
+    - path: "lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002"
+      dest: "resources_test/task_template/cxg_mouse_pancreas_atlas"
+      strip_prefix: "resources_test/task_template/cxg_mouse_pancreas_atlas/"
   repositories:
   - type: "github"
     name: "openproblems"
@@ -290,7 +297,9 @@ package_config:
     , midmem : \"memory = 50.Gb\", highmem : \"memory = 100.Gb\", lowcpu : \"cpus\
     \ = 5\", midcpu : \"cpus = 15\", highcpu : \"cpus = 30\", lowtime : \"time = 1.h\"\
     , midtime : \"time = 4.h\", hightime : \"time = 8.h\", veryhightime : \"time =\
-    \ 24.h\" }\n"
+    \ 24.h\" }\n.engines[.type == \"docker\"].setup += { type: \"docker\", env: [\"\
+    ANNDATA_AUTO_SHARD_ZARR_V3=1\", \"OMP_NUM_THREADS=4\", \"OPENBLAS_NUM_THREADS=4\"\
+    , \"MKL_NUM_THREADS=4\", \"NUMBA_NUM_THREADS=4\"] }\n"
   authors:
   - name: "John Doe"
     roles:

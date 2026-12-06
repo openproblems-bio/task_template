@@ -3054,7 +3054,7 @@ meta = [
           "summary" : "The solution for the test data",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "layers" : [
                 {
                   "type" : "integer",
@@ -3128,7 +3128,8 @@ meta = [
                   "name" : "dataset_reference",
                   "type" : "string",
                   "description" : "Bibtex reference of the paper in which the dataset was published.",
-                  "required" : false
+                  "required" : false,
+                  "multiple" : true
                 },
                 {
                   "name" : "dataset_summary",
@@ -3158,7 +3159,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3174,7 +3175,7 @@ meta = [
           "summary" : "A predicted dataset as output by a method.",
           "info" : {
             "format" : {
-              "type" : "h5ad",
+              "type" : "anndata_zarr",
               "obs" : [
                 {
                   "type" : "string",
@@ -3206,7 +3207,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.anndata.zarr"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3222,8 +3223,8 @@ meta = [
           "summary" : "File indicating the score of a metric.",
           "info" : {
             "format" : {
-              "type" : "h5ad",
-              "uns" : [
+              "type" : "json",
+              "keys" : [
                 {
                   "type" : "string",
                   "name" : "dataset_id",
@@ -3260,7 +3261,7 @@ meta = [
             }
           },
           "example" : [
-            "resources_test/task_template/cxg_mouse_pancreas_atlas/score.h5ad"
+            "resources_test/task_template/cxg_mouse_pancreas_atlas/score.json"
           ],
           "must_exist" : true,
           "create_parent" : true,
@@ -3391,6 +3392,16 @@ meta = [
             "scikit-learn"
           ],
           "upgrade" : true
+        },
+        {
+          "type" : "docker",
+          "env" : [
+            "ANNDATA_AUTO_SHARD_ZARR_V3=1",
+            "OMP_NUM_THREADS=4",
+            "OPENBLAS_NUM_THREADS=4",
+            "MKL_NUM_THREADS=4",
+            "NUMBA_NUM_THREADS=4"
+          ]
         }
       ]
     }
@@ -3401,7 +3412,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/metrics/accuracy",
     "viash_version" : "0.9.7",
-    "git_commit" : "3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5",
+    "git_commit" : "044390a12a58c684462a9e0c94487402b221b9fe",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3414,14 +3425,13 @@ meta = [
       "image" : "thumbnail.svg",
       "test_resources" : [
         {
-          "type" : "s3",
-          "path" : "s3://openproblems-data/resources_test/common/cxg_mouse_pancreas_atlas/",
-          "dest" : "resources_test/common/cxg_mouse_pancreas_atlas"
+          "path" : "lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005",
+          "dest" : "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
         },
         {
-          "type" : "s3",
-          "path" : "s3://openproblems-data/resources_test/task_template/",
-          "dest" : "resources_test/task_template"
+          "path" : "lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002",
+          "dest" : "resources_test/task_template/cxg_mouse_pancreas_atlas",
+          "strip_prefix" : "resources_test/task_template/cxg_mouse_pancreas_atlas/"
         }
       ]
     },
@@ -3437,7 +3447,7 @@ meta = [
     "source" : "src",
     "target" : "target",
     "config_mods" : [
-      ".runners[.type == \\"nextflow\\"].config.labels := { lowmem : \\"memory = 20.Gb\\", midmem : \\"memory = 50.Gb\\", highmem : \\"memory = 100.Gb\\", lowcpu : \\"cpus = 5\\", midcpu : \\"cpus = 15\\", highcpu : \\"cpus = 30\\", lowtime : \\"time = 1.h\\", midtime : \\"time = 4.h\\", hightime : \\"time = 8.h\\", veryhightime : \\"time = 24.h\\" }\n"
+      ".runners[.type == \\"nextflow\\"].config.labels := { lowmem : \\"memory = 20.Gb\\", midmem : \\"memory = 50.Gb\\", highmem : \\"memory = 100.Gb\\", lowcpu : \\"cpus = 5\\", midcpu : \\"cpus = 15\\", highcpu : \\"cpus = 30\\", lowtime : \\"time = 1.h\\", midtime : \\"time = 4.h\\", hightime : \\"time = 8.h\\", veryhightime : \\"time = 24.h\\" }\n.engines[.type == \\"docker\\"].setup += { type: \\"docker\\", env: [\\"ANNDATA_AUTO_SHARD_ZARR_V3=1\\", \\"OMP_NUM_THREADS=4\\", \\"OPENBLAS_NUM_THREADS=4\\", \\"MKL_NUM_THREADS=4\\", \\"NUMBA_NUM_THREADS=4\\"] }\n"
     ],
     "authors" : [
       {
@@ -3485,6 +3495,8 @@ def innerWorkflowFactory(args) {
   def rawScript = '''set -e
 tempscript=".viash_script.py"
 cat > "$tempscript" << VIASHMAIN
+import json
+
 import anndata as ad
 import numpy as np
 import sklearn.preprocessing
@@ -3523,8 +3535,8 @@ dep = {
 ## VIASH END
 
 print('Reading input files', flush=True)
-input_solution = ad.read_h5ad(par['input_solution'])
-input_prediction = ad.read_h5ad(par['input_prediction'])
+input_solution = ad.read_zarr(par['input_solution'])
+input_prediction = ad.read_zarr(par['input_prediction'])
 
 assert (input_prediction.obs_names == input_solution.obs_names).all(), "obs_names not the same in prediction and solution inputs"
 
@@ -3541,17 +3553,16 @@ print('Compute metrics', flush=True)
 uns_metric_ids = [ 'accuracy' ]
 uns_metric_values = [ np.mean(input_solution.obs["label"] == input_prediction.obs["label_pred"]) ]
 
-print("Write output AnnData to file", flush=True)
-output = ad.AnnData(
-  uns={
-    'dataset_id': input_prediction.uns['dataset_id'],
-    'normalization_id': input_prediction.uns['normalization_id'],
-    'method_id': input_prediction.uns['method_id'],
-    'metric_ids': uns_metric_ids,
-    'metric_values': uns_metric_values
-  }
-)
-output.write_h5ad(par['output'], compression='gzip')
+print("Write output to file", flush=True)
+output = {
+  'dataset_id': input_prediction.uns['dataset_id'],
+  'normalization_id': input_prediction.uns['normalization_id'],
+  'method_id': input_prediction.uns['method_id'],
+  'metric_ids': uns_metric_ids,
+  'metric_values': [float(value) for value in uns_metric_values]
+}
+with open(par['output'], 'w') as f:
+  json.dump(output, f, indent=2)
 VIASHMAIN
 python -B "$tempscript"
 '''

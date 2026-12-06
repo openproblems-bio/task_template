@@ -16,7 +16,15 @@ links:
 # A unique, human-readable, short label. Used for creating summary tables and visualisations.
 label: Template
 summary: A one sentence summary of purpose and methodology. Used for creating an overview tables.
-description: "Provide a clear and concise description of your task, detailing the specific problem it aims\nto solve. Outline the input data types, the expected output, and any assumptions or constraints.\nBe sure to explain any terminology or concepts that are essential for understanding the task.\n\nExplain the motivation behind your proposed task. Describe the biological or computational \nproblem you aim to address and why it's important. Discuss the current state of research in\nthis area and any gaps or challenges that your task could help address. This section \nshould convince readers of the significance and relevance of your task.\n"
+description: |
+  Provide a clear and concise description of your task, detailing the specific problem it aims
+  to solve. Outline the input data types, the expected output, and any assumptions or constraints.
+  Be sure to explain any terminology or concepts that are essential for understanding the task.
+
+  Explain the motivation behind your proposed task. Describe the biological or computational 
+  problem you aim to address and why it's important. Discuss the current state of research in
+  this area and any gaps or challenges that your task could help address. This section 
+  should convince readers of the significance and relevance of your task.
 # A list of references to relevant literature. Each reference should be a DOI or a bibtex entry
 references:
   doi:
@@ -38,12 +46,13 @@ info:
   # Step 6: Replace the task_template to the name of the task, and the common
   # dataset to the dataset(s) your task uses.
   test_resources:
-    - type: s3
-      path: s3://openproblems-data/resources_test/common/cxg_mouse_pancreas_atlas/
-      dest: resources_test/common/cxg_mouse_pancreas_atlas
-    - type: s3
-      path: s3://openproblems-data/resources_test/task_template/
-      dest: resources_test/task_template
+    # a common dataset, created in https://github.com/openproblems-bio/datasets
+    - path: lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005
+      dest: resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr
+    # created by scripts/create_test_resources/cxg_mouse_pancreas_atlas.py
+    - path: lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002
+      dest: resources_test/task_template/cxg_mouse_pancreas_atlas
+      strip_prefix: resources_test/task_template/cxg_mouse_pancreas_atlas/
 # Step 7: Update the authors of the task.
 authors:
   # Full name of the author, usually in the name of FirstName MiddleName LastName.
@@ -64,6 +73,7 @@ authors:
 # Step 8: Remove all of the comments of the steps you completed
 config_mods: |
   .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h" }
+  .engines[.type == "docker"].setup += { type: "docker", env: ["ANNDATA_AUTO_SHARD_ZARR_V3=1", "OMP_NUM_THREADS=4", "OPENBLAS_NUM_THREADS=4", "MKL_NUM_THREADS=4", "NUMBA_NUM_THREADS=4"] }
 repositories:
   - name: openproblems
     type: github

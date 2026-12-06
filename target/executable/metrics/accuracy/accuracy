@@ -448,10 +448,15 @@ ENTRYPOINT []
 RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "scikit-learn"
 
+ENV ANNDATA_AUTO_SHARD_ZARR_V3=1
+ENV OMP_NUM_THREADS=4
+ENV OPENBLAS_NUM_THREADS=4
+ENV MKL_NUM_THREADS=4
+ENV NUMBA_NUM_THREADS=4
 LABEL org.opencontainers.image.description="Companion container for running component metrics accuracy"
-LABEL org.opencontainers.image.created="2026-09-22T13:00:25Z"
+LABEL org.opencontainers.image.created="2026-12-06T07:27:18Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_template"
-LABEL org.opencontainers.image.revision="3c57b974ddcda3af0d86a3163007b8d3d3f3fcf5"
+LABEL org.opencontainers.image.revision="044390a12a58c684462a9e0c94487402b221b9fe"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -575,17 +580,17 @@ function ViashHelp {
   echo "    --input_solution"
   echo "        type: file, required parameter, file must exist"
   echo "        example:"
-  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.h5ad"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/solution.anndata.zarr"
   echo ""
   echo "    --input_prediction"
   echo "        type: file, required parameter, file must exist"
   echo "        example:"
-  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.h5ad"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/prediction.anndata.zarr"
   echo ""
   echo "    --output"
   echo "        type: file, required parameter, output, file must exist"
   echo "        example:"
-  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/score.h5ad"
+  echo "resources_test/task_template/cxg_mouse_pancreas_atlas/score.json"
   echo ""
   echo "Viash built in Computational Requirements:"
   echo "    ---cpus=INT"
@@ -1049,6 +1054,8 @@ function interrupt {
 trap clean_up EXIT
 trap interrupt INT SIGINT
 cat > "\$tempscript" << 'VIASHMAIN'
+import json
+
 import anndata as ad
 import numpy as np
 import sklearn.preprocessing
@@ -1087,8 +1094,8 @@ dep = {
 ## VIASH END
 
 print('Reading input files', flush=True)
-input_solution = ad.read_h5ad(par['input_solution'])
-input_prediction = ad.read_h5ad(par['input_prediction'])
+input_solution = ad.read_zarr(par['input_solution'])
+input_prediction = ad.read_zarr(par['input_prediction'])
 
 assert (input_prediction.obs_names == input_solution.obs_names).all(), "obs_names not the same in prediction and solution inputs"
 
@@ -1105,17 +1112,16 @@ print('Compute metrics', flush=True)
 uns_metric_ids = [ 'accuracy' ]
 uns_metric_values = [ np.mean(input_solution.obs["label"] == input_prediction.obs["label_pred"]) ]
 
-print("Write output AnnData to file", flush=True)
-output = ad.AnnData(
-  uns={
-    'dataset_id': input_prediction.uns['dataset_id'],
-    'normalization_id': input_prediction.uns['normalization_id'],
-    'method_id': input_prediction.uns['method_id'],
-    'metric_ids': uns_metric_ids,
-    'metric_values': uns_metric_values
-  }
-)
-output.write_h5ad(par['output'], compression='gzip')
+print("Write output to file", flush=True)
+output = {
+  'dataset_id': input_prediction.uns['dataset_id'],
+  'normalization_id': input_prediction.uns['normalization_id'],
+  'method_id': input_prediction.uns['method_id'],
+  'metric_ids': uns_metric_ids,
+  'metric_values': [float(value) for value in uns_metric_values]
+}
+with open(par['output'], 'w') as f:
+  json.dump(output, f, indent=2)
 VIASHMAIN
 python -B "\$tempscript" &
 wait "\$!"
