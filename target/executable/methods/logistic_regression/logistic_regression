@@ -454,9 +454,9 @@ ENV OPENBLAS_NUM_THREADS=4
 ENV MKL_NUM_THREADS=4
 ENV NUMBA_NUM_THREADS=4
 LABEL org.opencontainers.image.description="Companion container for running component methods logistic_regression"
-LABEL org.opencontainers.image.created="2026-12-08T10:40:47Z"
+LABEL org.opencontainers.image.created="2026-12-08T12:38:57Z"
 LABEL org.opencontainers.image.source="https://github.com/scikit-learn/scikit-learn"
-LABEL org.opencontainers.image.revision="ca745be02b5e8654bce501a7bd501bdd78a62661"
+LABEL org.opencontainers.image.revision="c979ba2d26ba81a8227e03749740f20d41db5e8f"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

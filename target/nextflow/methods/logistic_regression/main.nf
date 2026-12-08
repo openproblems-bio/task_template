@@ -3418,7 +3418,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/methods/logistic_regression",
     "viash_version" : "0.9.7",
-    "git_commit" : "ca745be02b5e8654bce501a7bd501bdd78a62661",
+    "git_commit" : "c979ba2d26ba81a8227e03749740f20d41db5e8f",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
