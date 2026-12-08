@@ -75,6 +75,8 @@
 
 ## BUGFIXES
 
+* `scripts/sync_resources.sh`: download the `lamin://` test resources, by updating the `common` submodule to openproblems-bio/common_resources#49 (PR #28).
+
 * `process_dataset`: also seed `np.random` when `--seed` is set (PR #22).
 
 * `accuracy`: write `metric_values` as a list to match `metric_ids` (PR #22).
