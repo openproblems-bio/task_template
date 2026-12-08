@@ -75,6 +75,8 @@
 
 ## BUGFIXES
 
+* `scripts/sync_resources.sh`: download the `lamin://` test resources with `lamin_sync.py` from `edaro/viash-actions` v7, like CI does, instead of the S3-only `common/scripts/sync_resources` (PR #26).
+
 * `process_dataset`: also seed `np.random` when `--seed` is set (PR #22).
 
 * `accuracy`: write `metric_values` as a list to match `metric_ids` (PR #22).

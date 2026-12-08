@@ -37,7 +37,7 @@ Check out the [task instructions](https://github.com/openproblems-bio/common_res
 To verify that everything works as-is before making changes, run:
 
 ```bash
-# download the test resources
+# download the test resources from LaminDB (requires uv)
 scripts/sync_resources.sh
 
 # build the components and docker images

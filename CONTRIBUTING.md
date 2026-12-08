@@ -33,7 +33,8 @@ git submodule update --init --recursive
 
 ### Downloading the test resources
 
-Next, you should download the test resources:
+Next, you should download the test resources from LaminDB. This requires
+[uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
 scripts/sync_resources.sh
