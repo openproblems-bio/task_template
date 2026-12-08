@@ -71,7 +71,7 @@ metric_run_id = { id, state, comp ->
 // later benchmark can tell whether it would be any different.
 def attemptedRuns(ch, String step, List components, Closure filter, Closure run_id) {
   ch.flatMap{ id, state ->
-    def component_uids = state.component_uids ? readYaml(state.component_uids) : [:]
+    def component_uids = (state.component_uids ?: []).collectEntries{ it.tokenize(":") }
     components
       .findAll{ comp -> filter(id, state, comp) }
       .collect{ comp ->

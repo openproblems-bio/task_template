@@ -3357,14 +3357,12 @@ meta = [
       "description" : "Each run in `runs.yaml` is recorded with the version of the dataset and of the\ncomponent it used, so a later benchmark can tell whether a run would be any\ndifferent. The version of a dataset is the uri of its files in LaminDB, if they\nwere passed as `lamin://` uris.\n",
       "arguments" : [
         {
-          "type" : "file",
+          "type" : "string",
           "name" : "--component_uids",
-          "description" : "A yaml file with the uid of the LaminDB transform of each method and metric,\nby `<namespace>/<name>`, e.g.:\n\n  methods/logistic_regression: Kd9wBqdSyZ9P0000\n  metrics/accuracy: 4uLmB1sXvz3h0001\n",
-          "must_exist" : true,
-          "create_parent" : true,
+          "description" : "The uid of the LaminDB transform of each method and metric, as\n`<namespace>/<name>:<uid>`, e.g. `methods/logistic_regression:Kd9wBqdSyZ9P0000`.\n`scripts/run_benchmark/run_full_denbi.py` registers the components and passes\ntheir uids.\n",
           "required" : false,
           "direction" : "input",
-          "multiple" : false,
+          "multiple" : true,
           "multiple_sep" : ";"
         }
       ]
@@ -3567,7 +3565,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "044390a12a58c684462a9e0c94487402b221b9fe",
+    "git_commit" : "ca745be02b5e8654bce501a7bd501bdd78a62661",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3725,7 +3723,7 @@ metric_run_id = { id, state, comp ->
 // later benchmark can tell whether it would be any different.
 def attemptedRuns(ch, String step, List components, Closure filter, Closure run_id) {
   ch.flatMap{ id, state ->
-    def component_uids = state.component_uids ? readYaml(state.component_uids) : [:]
+    def component_uids = (state.component_uids ?: []).collectEntries{ it.tokenize(":") }
     components
       .findAll{ comp -> filter(id, state, comp) }
       .collect{ comp ->

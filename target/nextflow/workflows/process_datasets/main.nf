@@ -3548,7 +3548,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/process_datasets",
     "viash_version" : "0.9.7",
-    "git_commit" : "044390a12a58c684462a9e0c94487402b221b9fe",
+    "git_commit" : "ca745be02b5e8654bce501a7bd501bdd78a62661",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {

@@ -225,17 +225,16 @@ argument_groups:
     \ be any\ndifferent. The version of a dataset is the uri of its files in LaminDB,\
     \ if they\nwere passed as `lamin://` uris.\n"
   arguments:
-  - type: "file"
+  - type: "string"
     name: "--component_uids"
-    description: "A yaml file with the uid of the LaminDB transform of each method\
-      \ and metric,\nby `<namespace>/<name>`, e.g.:\n\n  methods/logistic_regression:\
-      \ Kd9wBqdSyZ9P0000\n  metrics/accuracy: 4uLmB1sXvz3h0001\n"
+    description: "The uid of the LaminDB transform of each method and metric, as\n\
+      `<namespace>/<name>:<uid>`, e.g. `methods/logistic_regression:Kd9wBqdSyZ9P0000`.\n\
+      `scripts/run_benchmark/run_full_denbi.py` registers the components and passes\n\
+      their uids.\n"
     info: null
-    must_exist: true
-    create_parent: true
     required: false
     direction: "input"
-    multiple: false
+    multiple: true
     multiple_sep: ";"
 - name: "Intermediate outputs"
   description: "By default, only the results are published. The outputs of the methods\
@@ -402,7 +401,7 @@ build_info:
   output: "target/nextflow/workflows/run_benchmark"
   executable: "target/nextflow/workflows/run_benchmark/main.nf"
   viash_version: "0.9.7"
-  git_commit: "044390a12a58c684462a9e0c94487402b221b9fe"
+  git_commit: "ca745be02b5e8654bce501a7bd501bdd78a62661"
   git_remote: "https://github.com/openproblems-bio/task_template"
   dependencies:
   - "target/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/utils/extract_uns_metadata"
