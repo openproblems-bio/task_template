@@ -12,6 +12,9 @@ cd "$REPO_ROOT"
 
 set -e
 
+# TODO: remove once viash generates configs the strict parser accepts, see viash-io/viash#806
+export NXF_SYNTAX_PARSER="${NXF_SYNTAX_PARSER:-v1}"
+
 echo "Running benchmark on test data"
 echo "  Make sure to run 'scripts/project/build_all_docker_containers.sh'!"
 

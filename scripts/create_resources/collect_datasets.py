@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["lamindb[aws]==2.12.2", "pyyaml"]
 # ///
 """Group the task datasets made by `process_datasets.py` in a collection.
@@ -7,7 +7,8 @@
 Takes the latest version of every task dataset under `task_template/datasets/<version>/`, where
 the version is that of the given revision (`vMAJOR.MINOR` for a release, `dev` otherwise), and
 stores them as the collection `task_template/datasets/<version>`. A dataset that misses one of
-its files, e.g. because its run failed, is left out. `run_benchmark.py` runs on this collection.
+its files, e.g. because its run failed, is left out. `scripts/run_benchmark/run_full_denbi.py` runs
+on this collection.
 
 Run from the root of the repository, once the runs of `process_datasets.py` have finished:
 

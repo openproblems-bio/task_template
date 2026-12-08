@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["lamindb==2.12.2", "pyyaml"]
 # ///
 """Test resources: mouse pancreatic islet atlas.

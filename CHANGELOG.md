@@ -77,6 +77,10 @@
 
 * `scripts/sync_resources.sh`: download the `lamin://` test resources, by updating the `common` submodule to openproblems-bio/common_resources#49 (PR #28).
 
+* `scripts/run_benchmark/run_test_local.sh` and `src/workflows/process_datasets/test.sh`: use the v1 config parser of Nextflow, since the strict parser, the default in recent Nextflow versions, rejects the config Viash generates (viash-io/viash#806), and no longer pin Nextflow 24.04.3, which does not run on Java 25 (PR #27).
+
+* Scripts run with `uv`: require Python `<3.15`, since `h5py` has no wheels for 3.15 yet (PR #27).
+
 * `process_dataset`: also seed `np.random` when `--seed` is set (PR #22).
 
 * `accuracy`: write `metric_values` as a list to match `metric_ids` (PR #22).

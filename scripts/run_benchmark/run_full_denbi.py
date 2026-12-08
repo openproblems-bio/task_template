@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["lamindb[aws]==2.12.2", "pyyaml"]
 # ///
 """Run the benchmark on de.NBI, publishing the results to LaminDB.
