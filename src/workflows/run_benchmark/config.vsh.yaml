@@ -48,15 +48,14 @@ argument_groups:
       were passed as `lamin://` uris.
     arguments:
       - name: "--component_uids"
-        type: file
-        direction: input
+        type: string
+        multiple: true
         required: false
         description: |
-          A yaml file with the uid of the LaminDB transform of each method and metric,
-          by `<namespace>/<name>`, e.g.:
-
-            methods/logistic_regression: Kd9wBqdSyZ9P0000
-            metrics/accuracy: 4uLmB1sXvz3h0001
+          The uid of the LaminDB transform of each method and metric, as
+          `<namespace>/<name>:<uid>`, e.g. `methods/logistic_regression:Kd9wBqdSyZ9P0000`.
+          `scripts/run_benchmark/run_full_denbi.py` registers the components and passes
+          their uids.
   - name: Intermediate outputs
     description: |
       By default, only the results are published. The outputs of the methods and

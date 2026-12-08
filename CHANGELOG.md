@@ -12,6 +12,10 @@
 
 * `run_benchmark`: write the results to one `--output_results` directory instead of five separate yaml outputs (PR #24).
 
+* `run_benchmark`: `--component_uids` takes the uids directly, as `<namespace>/<name>:<uid>`, instead of a yaml file (PR #25).
+
+* Replaced `scripts/create_resources/resources.sh` and the Seqera Cloud launch scripts with uv scripts that run on de.NBI and publish to LaminDB (PR #25).
+
 * `run_benchmark`: the id of a run is the chain of steps that led to it (`<dataset_id>/<method_id>/<paramset_name>/<metric_id>`), and scores are tagged with `run_ids`, `metric_component` and `metric_run_id` (PR #24).
 
 ## NEW FUNCTIONALITY
@@ -35,6 +39,10 @@
 * `run_benchmark`: if the Nextflow trace is enabled, each run in `runs.yaml` also records its exit code, its work directory, earlier attempts, and for a failed run the last lines of its stderr (PR #24).
 
 * `run_benchmark`: each run in `runs.yaml` records the version of what it used: the `lamin://` uris of the dataset, and the uid of the LaminDB transform of the component, passed with `--component_uids` (PR #24).
+
+* Added `scripts/create_resources/process_datasets.py` and `collect_datasets.py`, which make the task datasets from the common datasets in LaminDB under `task_template/datasets/<version>/` and group them in a collection (PR #25).
+
+* Added `scripts/run_benchmark/run_full_denbi.py`, which registers the components in LaminDB and runs the benchmark on a collection of datasets; anything but staging needs a release (PR #25).
 
 * `run_benchmark`: publish a `report/` next to the results, made with `reporting/process_task_results`, to review the quality control of a run; if making it fails, the results are published all the same (PR #24).
 
