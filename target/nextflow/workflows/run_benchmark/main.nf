@@ -3565,7 +3565,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "c979ba2d26ba81a8227e03749740f20d41db5e8f",
+    "git_commit" : "f3e12b4848f5cd453a7ab269f0e96252a1cd38d7",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {

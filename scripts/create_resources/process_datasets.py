@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.12,<3.15"
 # dependencies = ["lamindb[aws]==2.12.2", "pyyaml"]
 # ///
 """Make the datasets of the task from the common datasets, on de.NBI.
