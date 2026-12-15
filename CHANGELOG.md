@@ -95,6 +95,8 @@
 
 * Build workflow: updated `viash-io/viash-actions` to v7 (PR #29).
 
+* `run_benchmark`: publish `report/` as one directory, so that it is registered in LaminDB as one artifact instead of one per file (PR #32).
+
 ## BUGFIXES
 
 * The components of `openproblems-bio/openproblems` come from `build/main` again: its release `v2.1.0`, which PR #29 moved to, cannot read AnnData zarr stores or `runs.yaml`, so `run_benchmark` failed (PR #31).
