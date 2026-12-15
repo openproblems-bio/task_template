@@ -3,7 +3,7 @@ viash_version: 0.9.7
 # example: task_name_of_this_task
 name: task_template
 organization: openproblems-bio
-version: 2.0.0-rc1
+version: 2.0.0-rc2
 license: MIT
 # Step 2: Add keywords to describe the task.
 keywords: [single-cell, openproblems, benchmark]
