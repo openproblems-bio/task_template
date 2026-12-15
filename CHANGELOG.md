@@ -16,6 +16,12 @@
 
 * Replaced `scripts/create_resources/resources.sh` and the Seqera Cloud launch scripts with uv scripts that run on de.NBI and publish to LaminDB (PR #25).
 
+* The test resources come from the production instance `openproblems-bio/openproblems` instead of `openproblems-bio/openproblems-staging`, where `openproblems-bio/datasets` v0.2.0 rebuilt them with new uids (PR #29).
+
+* The scripts in `scripts/create_resources`, `scripts/create_test_resources` and `scripts/run_benchmark/run_full_denbi.py` only declare what is specific to the task: their logic and the versions of their dependencies come from the `common` submodule, which they depend on by path as `openproblems-common` (PR #29).
+
+* Removed `scripts/run_benchmark/run_full_local.sh`, which read the datasets from `state.yaml` files that nothing makes anymore (PR #29).
+
 * `run_benchmark`: the id of a run is the chain of steps that led to it (`<dataset_id>/<method_id>/<paramset_name>/<metric_id>`), and scores are tagged with `run_ids`, `metric_component` and `metric_run_id` (PR #24).
 
 ## NEW FUNCTIONALITY
@@ -46,6 +52,14 @@
 
 * `run_benchmark`: publish a `report/` next to the results, made with `reporting/process_task_results`, to review the quality control of a run; if making it fails, the results are published all the same (PR #24).
 
+* `process_datasets.py`, `collect_datasets.py` and `run_full_denbi.py`: added `--test`, which runs the same steps on the test resources and publishes to `task_template/datasets/test/`, to rehearse a full run on the staging instance (PR #29).
+
+* `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py`: added `--local`, which puts the test resources in `resources_test/` without writing to LaminDB, and `--instance` (PR #29).
+
+* Added `info.task_template_version` to `_viash.yaml`: the version of the template a task repository follows (PR #29).
+
+* Added `MIGRATION.md`, which lists what to change in a task repository to follow a newer version of the template, starting with the move from version 1 to 2.0.0 (PR #29).
+
 ## MAJOR CHANGES
 
 * Updated `api` files (PR #5).
@@ -73,7 +87,19 @@
 
 * Added a placeholder `thumbnail.svg` and scoped the common test resources to `cxg_mouse_pancreas_atlas` (PR #21).
 
+* `process_datasets.py`: the common datasets are looked up under the `datasets/scrnaseq/` prefix that `openproblems-bio/datasets` v0.2.0 publishes to production, instead of `scrnaseq/` (PR #29).
+
+* `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py`: takes the common test dataset from the version in `info.test_resources` of `_viash.yaml` instead of a hardcoded uid (PR #29).
+
+* The components of `openproblems-bio/openproblems` come from its release `v2.1.0` instead of `build/main`, whose Docker image tags move (PR #29).
+
+* Updated the `common` submodule: launching on the production instance always needs a release, also when it is the default instance of the repository (openproblems-bio/common_resources#50) (PR #29).
+
+* Build workflow: updated `viash-io/viash-actions` to v7 (PR #29).
+
 ## BUGFIXES
+
+* Runs on de.NBI are tracked again: launched by commit, nf-lamin could not register the run, and its outputs ended up in the storage of the instance without being registered. The launch scripts now make the transform of the workflow themselves and pass it to nf-lamin (openproblems-bio/common_resources#50) (PR #29).
 
 * `scripts/sync_resources.sh`: download the `lamin://` test resources, by updating the `common` submodule to openproblems-bio/common_resources#49 (PR #28).
 

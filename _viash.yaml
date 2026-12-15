@@ -46,6 +46,10 @@ references:
   #     }
   
 info:
+  # The version of https://github.com/openproblems-bio/task_template this repository follows.
+  # MIGRATION.md in the template lists what to change to move to a later version.
+  task_template_version: 2.0.0
+
   # Step 5: Replace the thumbnail with an image of your task. Should be an
   # *.svg file renderable to 450x150 px.
   image: thumbnail.svg
@@ -53,10 +57,10 @@ info:
   # dataset to the dataset(s) your task uses.
   test_resources:
     # a common dataset, created in https://github.com/openproblems-bio/datasets
-    - path: lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005
+    - path: lamin://openproblems-bio/openproblems/artifact/VrlXQzEMiSV7Qcg40000
       dest: resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr
     # created by scripts/create_test_resources/cxg_mouse_pancreas_atlas.py
-    - path: lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002
+    - path: lamin://openproblems-bio/openproblems/collection/Wg8kGqudl3IPKMW10000
       dest: resources_test/task_template/cxg_mouse_pancreas_atlas
       strip_prefix: resources_test/task_template/cxg_mouse_pancreas_atlas/
 
@@ -88,6 +92,6 @@ repositories:
   - name: openproblems
     type: github
     repo: openproblems-bio/openproblems
-    tag: build/main # Step 9: Set this to the latest release
+    tag: v2.1.0 # Step 9: Set this to the latest release
 
 # Step 10: High five yourself!
