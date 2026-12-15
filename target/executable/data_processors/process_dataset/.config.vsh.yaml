@@ -349,7 +349,7 @@ repositories:
 - type: "github"
   name: "openproblems"
   repo: "openproblems-bio/openproblems"
-  tag: "v2.1.0"
+  tag: "build/main"
 license: "MIT"
 links:
   repository: "https://github.com/openproblems-bio/task_template"
@@ -407,7 +407,7 @@ build_info:
   output: "target/executable/data_processors/process_dataset"
   executable: "target/executable/data_processors/process_dataset/process_dataset"
   viash_version: "0.9.7"
-  git_commit: "8175c7f2d80b961eb261162cb44e8732c59a15fd"
+  git_commit: "f29d344b7669b37a9cc7ce944fa0a1ad72223ab2"
   git_remote: "https://github.com/openproblems-bio/task_template"
 package_config:
   name: "task_template"
@@ -437,7 +437,7 @@ package_config:
   - type: "github"
     name: "openproblems"
     repo: "openproblems-bio/openproblems"
-    tag: "v2.1.0"
+    tag: "build/main"
   viash_version: "0.9.7"
   source: "src"
   target: "target"

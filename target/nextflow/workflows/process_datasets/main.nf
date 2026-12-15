@@ -3482,7 +3482,7 @@ meta = [
       "repository" : {
         "type" : "github",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     },
     {
@@ -3497,7 +3497,7 @@ meta = [
       "type" : "github",
       "name" : "openproblems",
       "repo" : "openproblems-bio/openproblems",
-      "tag" : "v2.1.0"
+      "tag" : "build/main"
     }
   ],
   "license" : "MIT",
@@ -3548,7 +3548,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/process_datasets",
     "viash_version" : "0.9.7",
-    "git_commit" : "8175c7f2d80b961eb261162cb44e8732c59a15fd",
+    "git_commit" : "f29d344b7669b37a9cc7ce944fa0a1ad72223ab2",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3577,7 +3577,7 @@ meta = [
         "type" : "github",
         "name" : "openproblems",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     ],
     "viash_version" : "0.9.7",
@@ -3625,7 +3625,7 @@ meta = [
 
 // resolve dependencies dependencies (if any)
 meta["root_dir"] = getRootDir()
-include { check_dataset_with_schema } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/v2.1.0/nextflow/validation/check_dataset_with_schema/main.nf"
+include { check_dataset_with_schema } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/validation/check_dataset_with_schema/main.nf"
 include { process_dataset } from "${meta.resources_dir}/../../../nextflow/data_processors/process_dataset/main.nf"
 
 // inner workflow

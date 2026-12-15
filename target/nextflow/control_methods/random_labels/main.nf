@@ -3427,7 +3427,7 @@ meta = [
       "type" : "github",
       "name" : "openproblems",
       "repo" : "openproblems-bio/openproblems",
-      "tag" : "v2.1.0"
+      "tag" : "build/main"
     }
   ],
   "license" : "MIT",
@@ -3502,7 +3502,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/control_methods/random_labels",
     "viash_version" : "0.9.7",
-    "git_commit" : "8175c7f2d80b961eb261162cb44e8732c59a15fd",
+    "git_commit" : "f29d344b7669b37a9cc7ce944fa0a1ad72223ab2",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3531,7 +3531,7 @@ meta = [
         "type" : "github",
         "name" : "openproblems",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     ],
     "viash_version" : "0.9.7",

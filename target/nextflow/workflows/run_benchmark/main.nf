@@ -3473,7 +3473,7 @@ meta = [
       "repository" : {
         "type" : "github",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     },
     {
@@ -3481,7 +3481,7 @@ meta = [
       "repository" : {
         "type" : "github",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     },
     {
@@ -3514,7 +3514,7 @@ meta = [
       "type" : "github",
       "name" : "openproblems",
       "repo" : "openproblems-bio/openproblems",
-      "tag" : "v2.1.0"
+      "tag" : "build/main"
     }
   ],
   "license" : "MIT",
@@ -3565,7 +3565,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "8175c7f2d80b961eb261162cb44e8732c59a15fd",
+    "git_commit" : "f29d344b7669b37a9cc7ce944fa0a1ad72223ab2",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3594,7 +3594,7 @@ meta = [
         "type" : "github",
         "name" : "openproblems",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "v2.1.0"
+        "tag" : "build/main"
       }
     ],
     "viash_version" : "0.9.7",
@@ -3642,8 +3642,8 @@ meta = [
 
 // resolve dependencies dependencies (if any)
 meta["root_dir"] = getRootDir()
-include { extract_uns_metadata } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/v2.1.0/nextflow/utils/extract_uns_metadata/main.nf"
-include { process_task_results } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/v2.1.0/nextflow/reporting/process_task_results/main.nf"
+include { extract_uns_metadata } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/utils/extract_uns_metadata/main.nf"
+include { process_task_results } from "${meta.root_dir}/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/reporting/process_task_results/main.nf"
 include { true_labels } from "${meta.resources_dir}/../../../nextflow/control_methods/true_labels/main.nf"
 include { random_labels } from "${meta.resources_dir}/../../../nextflow/control_methods/random_labels/main.nf"
 include { logistic_regression } from "${meta.resources_dir}/../../../nextflow/methods/logistic_regression/main.nf"
