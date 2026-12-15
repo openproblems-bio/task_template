@@ -91,13 +91,13 @@
 
 * `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py`: takes the common test dataset from the version in `info.test_resources` of `_viash.yaml` instead of a hardcoded uid (PR #29).
 
-* The components of `openproblems-bio/openproblems` come from its release `v2.1.0` instead of `build/main`, whose Docker image tags move (PR #29).
-
 * Updated the `common` submodule: launching on the production instance always needs a release, also when it is the default instance of the repository (openproblems-bio/common_resources#50) (PR #29).
 
 * Build workflow: updated `viash-io/viash-actions` to v7 (PR #29).
 
 ## BUGFIXES
+
+* The components of `openproblems-bio/openproblems` come from `build/main` again: its release `v2.1.0`, which PR #29 moved to, cannot read AnnData zarr stores or `runs.yaml`, so `run_benchmark` failed (PR #31).
 
 * Runs on de.NBI are tracked again: launched by commit, nf-lamin could not register the run, and its outputs ended up in the storage of the instance without being registered. The launch scripts now make the transform of the workflow themselves and pass it to nf-lamin (openproblems-bio/common_resources#50) (PR #29).
 
