@@ -1,0 +1,87 @@
+viash_version: 0.9.7
+# Step 1: Change the name of the task.
+# example: task_name_of_this_task
+name: task_template
+organization: openproblems-bio
+version: 2.0.0-rc1
+license: MIT
+# Step 2: Add keywords to describe the task.
+keywords: [single-cell, openproblems, benchmark]
+# Step 3: Update the `task_template` to the name of the task from step 1.
+links:
+  issue_tracker: https://github.com/openproblems-bio/task_template/issues
+  repository: https://github.com/openproblems-bio/task_template
+  docker_registry: ghcr.io
+# Step 4: Update the label, summary and description.
+# A unique, human-readable, short label. Used for creating summary tables and visualisations.
+label: Template
+summary: A one sentence summary of purpose and methodology. Used for creating an overview tables.
+description: |
+  Provide a clear and concise description of your task, detailing the specific problem it aims
+  to solve. Outline the input data types, the expected output, and any assumptions or constraints.
+  Be sure to explain any terminology or concepts that are essential for understanding the task.
+
+  Explain the motivation behind your proposed task. Describe the biological or computational 
+  problem you aim to address and why it's important. Discuss the current state of research in
+  this area and any gaps or challenges that your task could help address. This section 
+  should convince readers of the significance and relevance of your task.
+# A list of references to relevant literature. Each reference should be a DOI or a bibtex entry
+references:
+  doi:
+    - 10.21203/rs.3.rs-4181617/v1
+  # bibtex:
+  #   - |
+  #     @article{doe_2021_template,
+  #       doi = {10.21203/rs.3.rs-4181617/v1},
+  #       url = {https://doi.org/10.21203/rs.3.rs-4181617/v1},
+  #       author = {Doe, John},
+  #       title = {A template for creating new tasks},
+  #       publisher = {Research Square},
+  #       year = {2021},
+  #     }
+info:
+  # The version of https://github.com/openproblems-bio/task_template this repository follows.
+  # MIGRATION.md in the template lists what to change to move to a later version.
+  task_template_version: 2.0.0
+  # Step 5: Replace the thumbnail with an image of your task. Should be an
+  # *.svg file renderable to 450x150 px.
+  image: thumbnail.svg
+  # Step 6: Replace the task_template to the name of the task, and the common
+  # dataset to the dataset(s) your task uses.
+  test_resources:
+    # a common dataset, created in https://github.com/openproblems-bio/datasets
+    - path: lamin://openproblems-bio/openproblems/artifact/VrlXQzEMiSV7Qcg40000
+      dest: resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr
+    # created by scripts/create_test_resources/cxg_mouse_pancreas_atlas.py
+    - path: lamin://openproblems-bio/openproblems/collection/Wg8kGqudl3IPKMW10000
+      dest: resources_test/task_template/cxg_mouse_pancreas_atlas
+      strip_prefix: resources_test/task_template/cxg_mouse_pancreas_atlas/
+# Step 7: Update the authors of the task.
+authors:
+  # Full name of the author, usually in the name of FirstName MiddleName LastName.
+  - name: John Doe
+    # Role of the author. Possible values:
+    # 
+    # * `"author"`: Authors who have made substantial contributions to the component.
+    # * `"maintainer"`: The maintainer of the component.
+    # * `"contributor"`: Authors who have made smaller contributions (such as code patches etc.).
+    roles: ["author", "maintainer"]
+    # Additional information on the author
+    info:
+      github: johndoe
+      orcid: 0000-0000-0000-0000
+      email: john@doe.me
+      twitter: johndoe
+      linkedin: johndoe
+# Step 8: Remove all of the comments of the steps you completed
+config_mods: |
+  .runners[.type == "nextflow"].config.labels := { lowmem : "memory = 20.Gb", midmem : "memory = 50.Gb", highmem : "memory = 100.Gb", lowcpu : "cpus = 5", midcpu : "cpus = 15", highcpu : "cpus = 30", lowtime : "time = 1.h", midtime : "time = 4.h", hightime : "time = 8.h", veryhightime : "time = 24.h" }
+  .engines[.type == "docker"].setup += { type: "docker", env: ["ANNDATA_AUTO_SHARD_ZARR_V3=1", "OMP_NUM_THREADS=4", "OPENBLAS_NUM_THREADS=4", "MKL_NUM_THREADS=4", "NUMBA_NUM_THREADS=4"] }
+repositories:
+  - name: openproblems
+    type: github
+    repo: openproblems-bio/openproblems
+    # build/main until openproblems has a release with AnnData zarr and runs.yaml support:
+    # v2.1.0 has neither, so run_benchmark fails with it
+    tag: build/main # Step 9: Set this to the latest release
+# Step 10: High five yourself!

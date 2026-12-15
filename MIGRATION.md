@@ -1,0 +1,134 @@
+# Migrating a task repository to a newer version of the template
+
+A task repository starts as a copy of this template and then lives on its own, so a change to the template does not reach it by itself. This file lists, per version of the template, what to change in a task repository to follow it.
+
+## Versions
+
+The template follows [semantic versioning](https://semver.org):
+
+* **major**: a breaking change. A task repository needs manual work to follow it, described in a section below.
+* **minor**: a change a task repository can take over without changing anything else.
+* **patch**: a bug fix or a very small change, such as documentation.
+
+A release of the template is the tag `vMAJOR.MINOR.PATCH`. A task repository records the version it follows in `_viash.yaml`:
+
+```yaml
+info:
+  task_template_version: 2.0.0
+```
+
+A repository without this field follows version 1: datasets as h5ad files, test resources and results on S3.
+
+To migrate, work through the sections between the version of the repository and the one you want, in order, and set `task_template_version` at the end of each.
+
+## From 1 to 2.0.0
+
+> [!NOTE]
+> 2.0.0 is not released yet. Everything up to and including "Rehearse on staging" was run with the template itself on 2026-12-15. "Release on production" was not: the production instance has no full common datasets yet.
+
+Version 2 moves a task from S3 and h5ad files to [LaminDB](https://lamin.ai/openproblems-bio) and AnnData zarr stores, as [openproblems-bio/datasets](https://github.com/openproblems-bio/datasets) did for the common datasets.
+
+| | Version 1 | Version 2 |
+| --- | --- | --- |
+| Datasets, solutions, predictions | `*.h5ad` | `*.anndata.zarr` |
+| Scores | `score.h5ad` | `score.json` |
+| Test resources | `s3://openproblems-data/resources_test/...` | `lamin://` artifacts and collections |
+| Common datasets | `s3://openproblems-data/resources/datasets/...` | `datasets/<modality>/<id>/dataset.<format>.zarr` in LaminDB |
+| Task datasets | `resources.sh`, `state.yaml` files on S3 | `process_datasets.py`, a collection in LaminDB |
+| Full runs | Seqera Cloud on AWS, results on S3 | de.NBI through Seqera, results in LaminDB with nf-lamin |
+| Scripts | shell scripts per task | uv scripts that declare the task, logic in `common` |
+
+There are two instances. `openproblems-bio/openproblems-staging` is the default of every repository: it is for trying things out, and takes any branch. `openproblems-bio/openproblems` is production: it only takes a release, and only after the same steps ran on staging.
+
+### Before you start
+
+You need [uv](https://docs.astral.sh/uv/), Viash, Docker and Nextflow. To store test resources you need a Lamin account with write access to the staging instance (`lamin login`); without it, `--local` still lets you make them. To launch runs you need `tw`, logged in to the `openproblems-bio` Seqera workspace.
+
+Keep a checkout of `task_template` at `v2.0.0` next to the repository: most steps copy a file from it and then put the task's own parts back.
+
+### Steps
+
+**Toolchain**
+
+- [ ] Update the `common` submodule to the commit `task_template` v2.0.0 uses (`git -C ../task_template rev-parse v2.0.0:common`).
+- [ ] `_viash.yaml`: set `viash_version: 0.9.7`.
+- [ ] `.github/workflows/test.yaml`: use `edaro/viash-actions/.github/workflows/test.yaml@v7`. Earlier versions cannot download `lamin://` test resources.
+- [ ] `.github/workflows/build.yaml`: use `viash-io/viash-actions/.github/workflows/build.yaml@v7`.
+- [ ] Add `.lamin/current_instance` with `openproblems-bio/openproblems-staging`, without a newline at the end.
+
+**`_viash.yaml`**
+
+- [ ] `config_mods`: copy the line that sets the environment of the Docker engines (`ANNDATA_AUTO_SHARD_ZARR_V3=1` and the thread limits).
+- [ ] `repositories`: keep `openproblems-bio/openproblems` on `tag: build/main` for now. Its latest release, `v2.1.0`, cannot read zarr stores or `runs.yaml`, so `run_benchmark` fails with it. Once it has a release that can, take that instead: the Docker images of `build/main` move.
+- [ ] `info.test_resources`: leave for now, see "Test resources".
+
+**File formats**
+
+- [ ] `src/api/file_*.yaml`: `type: anndata_zarr` instead of `h5ad`, and `*.anndata.zarr` in the examples. The score file is `type: json`. Multimodal and spatial tasks use the format of their common datasets (`*.mudata.zarr`, `*.spatialdata.zarr`).
+- [ ] Every Python component: `ad.read_zarr()` and `.write_zarr()` instead of `ad.read_h5ad()` and `.write_h5ad()`. Update the paths in the `## VIASH START` blocks.
+- [ ] Every metric: write the scores as json, as `src/metrics/accuracy/script.py` does.
+- [ ] R components that write zarr: `anndataR::write_zarr()` writes a string in `uns` so that Python reads it back as `"['x']"` ([scverse/anndataR#608](https://github.com/scverse/anndataR/issues/608), open on 2026-12-15). Check what such a component writes before relying on it.
+
+**Workflows**
+
+- [ ] `src/workflows/run_benchmark`: copy `main.nf` and `config.vsh.yaml` from the template, then put back the inputs, the methods and the metrics of the task. It writes one `--output_results` directory, with a `runs.yaml` that lists every run that was attempted, and takes `--component_uids`, `--store_steps`, `--paramsets` and `--methods_include`/`--metrics_include`.
+- [ ] `src/workflows/process_datasets`: update the file names of its inputs and outputs.
+
+**Scripts**
+
+- [ ] Remove `scripts/create_resources/resources.sh` and `test_resources.sh`, `scripts/run_benchmark/run_*_seqeracloud.sh` and `run_full_local.sh`, and any script that downloads from or uploads to S3.
+- [ ] Copy `scripts/create_resources/process_datasets.py`, `collect_datasets.py`, `scripts/run_benchmark/run_full_denbi.py` and `run_test_local.sh` from the template. Each of the three Python scripts is a list of what is specific to the task; change these:
+  - `process_datasets.py`: the pattern of the common datasets the task uses (e.g. `datasets/spatial/...`), the pattern of their test resources, and the file each output of the workflow writes.
+  - `collect_datasets.py`: the files that make up a task dataset.
+  - `run_full_denbi.py`: the file each input of `run_benchmark` gets, and the longest file name the workflow can publish.
+- [ ] A task whose steps do not fit these (several common datasets per task dataset, several steps) keeps its own script and calls `find_datasets()`, `launch()` and `collect()` of `common/helper_functions/lamin_helpers.py` directly.
+- [ ] `scripts/sync_resources.sh` calls `common/scripts/sync_resources`.
+
+**Test resources**
+
+- [ ] Pick the common test datasets the task needs. `openproblems-bio/datasets` v0.2.0 has nine in production, under `resources_test/datasets/`; point `info.test_resources` at the artifact or collection, as the template does.
+- [ ] Copy `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py` from the template and adapt it: it runs the data processor, one method and one metric on a common test dataset, and stores the outputs as one collection.
+- [ ] Run it from the root of the repository: `uv run scripts/create_test_resources/<name>.py`. It prints the uri of the collection; put that in `info.test_resources`, with `dest` and `strip_prefix` as in the template. With `--local` it writes to `resources_test/` instead, for when you have no write access.
+- [ ] Remove the `s3://` entries from `info.test_resources`.
+
+**Finish**
+
+- [ ] Set `info.task_template_version: 2.0.0`.
+- [ ] Add an entry to `CHANGELOG.md`, under breaking changes.
+
+### Verify
+
+```bash
+git submodule update --init
+scripts/sync_resources.sh
+viash ns test --parallel
+scripts/project/build_all_docker_containers.sh
+scripts/run_benchmark/run_test_local.sh
+```
+
+### Rehearse on staging
+
+Once the changes are on `main` and the Build workflow has updated `build/main`, run the three steps of a full run on the test resources. Each launches a run on de.NBI; wait for it to finish before the next.
+
+```bash
+uv run scripts/create_resources/process_datasets.py --test
+uv run scripts/create_resources/collect_datasets.py --test
+uv run scripts/run_benchmark/run_full_denbi.py --test
+```
+
+Then check in the instance that the run registered what it made: three files per dataset under `<task>/datasets/test/`, and under `<task>/runs/run_<timestamp>/` a `results` folder and a `report/`. A run can succeed on Seqera without registering anything, so do not go by its status alone. Add `--dry-run` to any of the three to see what it would launch.
+
+### Release on production
+
+Only after the rehearsal:
+
+1. Run the Build workflow on `main` with a version, e.g. `1.0.0`. It builds the components into the branch `release/1.0.x` and pushes their Docker images with that version.
+2. Tag the commit it adds to that branch as `v1.0.0`.
+3. Launch the same three scripts with `--instance openproblems-bio/openproblems --revision v1.0.0` and `ALLOW_INSTANCE=1`, without `--test`.
+
+`process_datasets.py` makes a task dataset from every common dataset under the prefix the task uses, and publishes it to `<task>/datasets/v1.0/`. Release candidates and patch releases of a minor version share that folder.
+
+### Known gaps
+
+* nf-lamin does not link an input to a run when the input was stored with the Python API, which is how test resources are made. In the rehearsal, the run of `process_datasets.py --test` therefore has no input. Datasets that nf-lamin published are linked.
+* `collect_datasets.py` is not tracked as a run, so the collection it makes has no transform.
