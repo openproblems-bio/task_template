@@ -1,6 +1,9 @@
 # /// script
 # requires-python = ">=3.12,<3.15"
-# dependencies = ["lamindb==2.12.2", "pyyaml"]
+# dependencies = ["openproblems-common"]
+#
+# [tool.uv.sources]
+# openproblems-common = { path = "../../common", editable = true }
 # ///
 """Test resources: mouse pancreatic islet atlas.
 
@@ -16,36 +19,25 @@ LaminDB instance in `.lamin/current_instance`:
 The outputs are stored as one collection, whose uri is printed at the end. The collection
 gets a new version when the outputs change; pin that version in `info.test_resources` of
 `_viash.yaml`.
+
+With `--local`, the outputs are put in `resources_test/` instead, where
+`scripts/sync_resources.sh` would put them, and nothing is written to LaminDB.
 """
 
-import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
-import lamindb as ln
+import lamin_helpers as helpers
 
-sys.path.insert(0, "common/helper_functions")
-import lamin_helpers as helpers  # noqa: E402
+helpers.start_test_resources(__file__, __doc__)
 
-
-def viash_run(component, **args):
-  """Run a component of this repository."""
-  cmd = ["viash", "run", f"src/{component}/config.vsh.yaml", "--"]
-  for name, value in args.items():
-    cmd += [f"--{name}", str(value)]
-  subprocess.run(cmd, cwd=helpers.REPO_ROOT, check=True)
-
-
-helpers.track("scripts/create_test_resources/cxg_mouse_pancreas_atlas.py")
-
-# the common test dataset, the same version as the test resources in `_viash.yaml`
-dataset = ln.Artifact.get("NcNUHGCs1hm3sYJ70005").cache()
+# the common test dataset, the version in `info.test_resources` of `_viash.yaml`
+dataset = helpers.test_resource("resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr")
 
 output_dir = Path(tempfile.mkdtemp()) / "cxg_mouse_pancreas_atlas"
 
 # process dataset, with a seed so that rerunning this script gives the same split
-viash_run(
+helpers.viash_run(
   "data_processors/process_dataset",
   input=dataset,
   seed=123,
@@ -55,7 +47,7 @@ viash_run(
 )
 
 # run one method
-viash_run(
+helpers.viash_run(
   "methods/logistic_regression",
   input_train=output_dir / "train.anndata.zarr",
   input_test=output_dir / "test.anndata.zarr",
@@ -63,7 +55,7 @@ viash_run(
 )
 
 # run one metric
-viash_run(
+helpers.viash_run(
   "metrics/accuracy",
   input_prediction=output_dir / "prediction.anndata.zarr",
   input_solution=output_dir / "solution.anndata.zarr",
@@ -71,11 +63,11 @@ viash_run(
 )
 
 # store every output as an artifact, in one collection
-helpers.save_collection(
+helpers.store_test_resources(
   output_dir,
   ["train.anndata.zarr", "test.anndata.zarr", "solution.anndata.zarr", "prediction.anndata.zarr", "score.json"],
   key=f"resources_test/{helpers.TASK}/cxg_mouse_pancreas_atlas",
   description="Mouse pancreatic islet atlas (CELLxGENE), split into train and test cells, with one prediction and score",
 )
 
-ln.finish()
+helpers.finish_test_resources()

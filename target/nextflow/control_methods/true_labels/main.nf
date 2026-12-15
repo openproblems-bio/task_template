@@ -3427,7 +3427,7 @@ meta = [
       "type" : "github",
       "name" : "openproblems",
       "repo" : "openproblems-bio/openproblems",
-      "tag" : "build/main"
+      "tag" : "v2.1.0"
     }
   ],
   "license" : "MIT",
@@ -3502,7 +3502,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/control_methods/true_labels",
     "viash_version" : "0.9.7",
-    "git_commit" : "f3e12b4848f5cd453a7ab269f0e96252a1cd38d7",
+    "git_commit" : "8175c7f2d80b961eb261162cb44e8732c59a15fd",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3512,14 +3512,15 @@ meta = [
     "summary" : "A one sentence summary of purpose and methodology. Used for creating an overview tables.",
     "description" : "Provide a clear and concise description of your task, detailing the specific problem it aims\nto solve. Outline the input data types, the expected output, and any assumptions or constraints.\nBe sure to explain any terminology or concepts that are essential for understanding the task.\n\nExplain the motivation behind your proposed task. Describe the biological or computational \nproblem you aim to address and why it's important. Discuss the current state of research in\nthis area and any gaps or challenges that your task could help address. This section \nshould convince readers of the significance and relevance of your task.\n",
     "info" : {
+      "task_template_version" : "2.0.0",
       "image" : "thumbnail.svg",
       "test_resources" : [
         {
-          "path" : "lamin://openproblems-bio/openproblems-staging/artifact/NcNUHGCs1hm3sYJ70005",
+          "path" : "lamin://openproblems-bio/openproblems/artifact/VrlXQzEMiSV7Qcg40000",
           "dest" : "resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr"
         },
         {
-          "path" : "lamin://openproblems-bio/openproblems-staging/collection/6SChivJEoZWZRgk10002",
+          "path" : "lamin://openproblems-bio/openproblems/collection/Wg8kGqudl3IPKMW10000",
           "dest" : "resources_test/task_template/cxg_mouse_pancreas_atlas",
           "strip_prefix" : "resources_test/task_template/cxg_mouse_pancreas_atlas/"
         }
@@ -3530,7 +3531,7 @@ meta = [
         "type" : "github",
         "name" : "openproblems",
         "repo" : "openproblems-bio/openproblems",
-        "tag" : "build/main"
+        "tag" : "v2.1.0"
       }
     ],
     "viash_version" : "0.9.7",

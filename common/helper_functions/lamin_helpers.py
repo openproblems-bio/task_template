@@ -1,18 +1,30 @@
 """Shared steps of the scripts that store the data of a task in LaminDB.
 
-Meant for the uv scripts in `scripts/` of a task repository, run from its root:
+Meant for the uv scripts in `scripts/` of a task repository, which get this module and its
+dependencies by depending on the `common` submodule:
 
-    sys.path.insert(0, "common/helper_functions")
-    import lamin_helpers
+    # /// script
+    # requires-python = ">=3.12,<3.15"
+    # dependencies = ["openproblems-common"]
+    #
+    # [tool.uv.sources]
+    # openproblems-common = { path = "../../common", editable = true }
+    # ///
+    import lamin_helpers as helpers
 
 The task is read from `_viash.yaml`, the instance from the `.lamin` directory in the root
-of the repository, unless another one is chosen with `connect()`.
+of the repository, unless another one is chosen with `connect()` or `--instance`. That default
+is the staging instance, to prototype on; the production instance only takes releases.
+
+The scripts of a task declare what is specific to it and call `process_datasets()`,
+`collect_datasets()`, `run_benchmark()` or the test resource helpers at the end of this module.
 """
 
 import argparse
 import io
 import os
 import re
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -35,6 +47,9 @@ PROJECT = f"{PROJECT_CONFIG['organization']}/{TASK}"
 REPO_URL = PROJECT_CONFIG["links"]["repository"]
 DEFAULT_INSTANCE = (REPO_ROOT / ".lamin" / "current_instance").read_text().strip()
 INSTANCE = DEFAULT_INSTANCE
+# the public OpenProblems instance other repositories pin artifacts from; launching on it
+# always needs a release, even when it is the default instance of the repository
+PRODUCTION = "openproblems-bio/openproblems"
 
 # the de.NBI cluster, through Seqera
 SEQERA_WORKSPACE = "53907369739130"
@@ -44,6 +59,8 @@ SCRATCH_DIR = "/vol/scratch/results"
 # LaminDB and S3 both allow keys of up to 1024 characters; a zarr store adds the paths
 # inside it to the key of each of its files
 MAX_KEY_LENGTH = 1024
+# the version of a transform is stored in a column this wide
+MAX_VERSION_LENGTH = 30
 ZARR_PATH_LENGTH = 200
 
 
@@ -246,13 +263,14 @@ class Revision:
 def checkout(revision):
   """Look up `revision`, a branch or tag of the repository on GitHub.
 
-  Call `connect()` first: only a release can run on an instance other than the default one.
+  Call `connect()` first: only a release can run on the production instance, or on an instance
+  other than the default one, since the Docker images of a moving branch cannot be rebuilt.
   """
   git("fetch", "--quiet", "origin", revision)
   commit = git("rev-parse", "FETCH_HEAD")
   version = str(yaml.safe_load(git("show", f"{commit}:_viash.yaml"))["version"])
   revision = Revision(name=revision, commit=commit, version=version)
-  if INSTANCE != DEFAULT_INSTANCE and revision.release is None:
+  if (INSTANCE == PRODUCTION or INSTANCE != DEFAULT_INSTANCE) and revision.release is None:
     raise ValueError(f"Only a release can run on '{INSTANCE}', not '{revision.name}' ({revision.version})")
   return revision
 
@@ -267,10 +285,31 @@ def make_parser(description):
   )
   parser.add_argument(
     "--instance",
-    help=f"the LaminDB instance to use (default: {DEFAULT_INSTANCE}); any other needs ALLOW_INSTANCE=1 and a release",
+    help=(
+      f"the LaminDB instance to use (default: {DEFAULT_INSTANCE}); any other needs ALLOW_INSTANCE=1, "
+      f"and running on '{PRODUCTION}' needs a release"
+    ),
+  )
+  parser.add_argument(
+    "--test",
+    action="store_true",
+    help=f"run on the test resources instead of the full datasets, as a rehearsal; not on '{PRODUCTION}'",
   )
   parser.add_argument("--dry-run", action="store_true", help="show what would be launched or stored, without doing it")
   return parser
+
+
+def setup(args):
+  """Connect to the instance and look up the revision the arguments of `make_parser()` ask for."""
+  connect(args.instance)
+  if args.test and INSTANCE == PRODUCTION:
+    raise ValueError(f"Test runs are for trying things out, which '{PRODUCTION}' is not for")
+  return checkout(args.revision)
+
+
+def dataset_version(revision, test=False):
+  """The folder of the task datasets: that of the revision, or `test` for those made from the test resources."""
+  return "test" if test else revision.dataset_version
 
 
 def check_key_length(key):
@@ -280,6 +319,39 @@ def check_key_length(key):
       f"The key '{key}' is {len(key)} characters long, which leaves less than {ZARR_PATH_LENGTH} "
       f"characters for the paths inside a zarr store (the limit is {MAX_KEY_LENGTH})"
     )
+
+
+def pipeline_transform(workflow, revision, create=True):
+  """Get or create the transform of a workflow at a revision, for nf-lamin to track its run with.
+
+  Left to itself, nf-lamin makes the transform, with the name of the revision as its version.
+  A run that is launched by commit has no such name, so nf-lamin takes the commit, which is
+  too long for LaminDB: the run is not tracked, and its outputs end up in the storage of the
+  instance without being registered. Launching by name tracks the run, but not what it ran: a
+  branch can move between looking it up and the start of the run. So the transform is made
+  here and passed to nf-lamin (`lamin.transform_uid`), and the run is launched by commit.
+
+  A release has its tag as version, like the transform nf-lamin would make for it; any other
+  revision has its name and commit. With `create=False`, a transform that does not exist yet
+  gives None.
+  """
+  check_instance()
+  key = f"{REPO_URL}:target/nextflow/workflows/{workflow}/main.nf"
+  version = revision.name if revision.release else f"{revision.name}@{revision.commit[:7]}"
+  if len(version) > MAX_VERSION_LENGTH:
+    version = revision.commit[:12]
+  transform = ln.Transform.filter(key=key, version_tag=version).first()
+  if transform is None and create:
+    transform = ln.Transform(
+      key=key,
+      version_tag=version,
+      kind="pipeline",
+      reference=f"{REPO_URL}/tree/{revision.commit}",
+      reference_type="url",
+      description=f"{workflow} of {TASK} ({revision.name})",
+    ).save()
+    transform.projects.add(get_project())
+  return transform
 
 
 def launch(workflow, params, prefix, revision, *, labels, dry_run=False):
@@ -292,12 +364,16 @@ def launch(workflow, params, prefix, revision, *, labels, dry_run=False):
   timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
   helpers_dir = REPO_ROOT / "common" / "nextflow_helpers"
 
+  # in a dry run, a transform that does not exist yet has no uid
+  transform = pipeline_transform(workflow, revision, create=not dry_run)
+  transform_uid = transform.uid if transform else "<not made yet>"
+
   config = work_dir / "nextflow.config"
   config.write_text(
     "\n".join([
       (helpers_dir / "labels_denbi.config").read_text(),
       (helpers_dir / "lamin_denbi.config").read_text(),
-      f"lamin {{ instance = '{INSTANCE}' }}",
+      f"lamin {{ instance = '{INSTANCE}'; transform_uid = '{transform_uid}' }}",
       f"trace {{ file = '{SCRATCH_DIR}/{prefix}/trace_{timestamp}.txt' }}",
     ])
   )
@@ -325,3 +401,320 @@ def launch(workflow, params, prefix, revision, *, labels, dry_run=False):
     print("  " + " ".join(command))
   else:
     subprocess.run(command, check=True)
+
+
+# --- the launch scripts of a task: scripts/create_resources and scripts/run_benchmark ---
+
+
+def find_datasets(pattern):
+  """The uri of the latest version of every artifact whose key matches `pattern`, by the `id` in its key.
+
+  `pattern` is a regular expression with a group `id`, e.g.
+  `datasets/scrnaseq/(?P<id>.+)/dataset\\.anndata\\.zarr`.
+  """
+  check_instance()
+  # the part of the pattern before its first group is a plain prefix, which the database can filter on
+  prefix = pattern.split("(", 1)[0].replace("\\", "")
+  datasets = {}
+  for artifact in ln.Artifact.filter(key__startswith=prefix, is_latest=True):
+    match = re.fullmatch(pattern, artifact.key)
+    if match:
+      datasets[match["id"]] = artifact_uri(artifact)
+  return datasets
+
+
+def process_datasets(description, *, common_datasets, test_datasets, outputs, params=None, workflow="process_datasets"):
+  """Make the datasets of the task from the common datasets, on de.NBI.
+
+  Launches `workflow` on the latest version of every artifact that matches `common_datasets`
+  (with `--test`: `test_datasets`), see `find_datasets()`, as a run of its own so LaminDB links
+  each task dataset to the one common dataset it came from. `outputs` gives the file each output
+  argument of the workflow writes, and `params` any other arguments. The task datasets are
+  published to `<task>/datasets/<version>/<id>/`, see `dataset_version()`.
+  """
+  parser = make_parser(description)
+  parser.add_argument("--ids", type=lambda value: value.split(","), help="comma-separated dataset ids (default: all)")
+  args = parser.parse_args()
+  revision = setup(args)
+
+  datasets = find_datasets(test_datasets if args.test else common_datasets)
+  if args.ids:
+    unknown = set(args.ids) - set(datasets)
+    if unknown:
+      raise SystemExit(f"Unknown dataset ids: {', '.join(sorted(unknown))}")
+    datasets = {id: datasets[id] for id in args.ids}
+  if not datasets:
+    raise SystemExit(f"No {'test' if args.test else 'common'} datasets in {INSTANCE}")
+
+  prefix = f"{TASK}/datasets/{dataset_version(revision, args.test)}"
+  for id, uri in sorted(datasets.items()):
+    entry = {"id": id, "input": uri, **{arg: f"$id/{file}" for arg, file in outputs.items()}, **(params or {})}
+    launch(
+      workflow,
+      {"param_list": [entry]},
+      prefix,
+      revision,
+      labels=",".join([TASK, "process_datasets", *(["test"] if args.test else [])]),
+      dry_run=args.dry_run,
+    )
+
+
+def collect_datasets(description, *, files):
+  """Group the task datasets made by `process_datasets()` in the collection `<task>/datasets/<version>`.
+
+  Takes the latest version of each of the `files` of every task dataset. A dataset that misses
+  one of them, e.g. because its run failed, is left out.
+  """
+  args = make_parser(description).parse_args()
+  revision = setup(args)
+  version = dataset_version(revision, args.test)
+  key = f"{TASK}/datasets/{version}"
+
+  datasets = {}
+  for artifact in ln.Artifact.filter(key__startswith=f"{key}/", is_latest=True):
+    id, file = artifact.key.removeprefix(f"{key}/").rsplit("/", 1)
+    if file in files:
+      datasets.setdefault(id, {})[file] = artifact
+
+  complete = {id: found for id, found in sorted(datasets.items()) if set(found) == set(files)}
+  for id in sorted(set(datasets) - set(complete)):
+    print(f"Leaving out {id}: it misses {', '.join(sorted(set(files) - set(datasets[id])))}")
+  if not complete:
+    raise SystemExit(f"No complete datasets under {key}/ in {INSTANCE}")
+  print(f"{len(complete)} datasets: {', '.join(complete)}")
+
+  if args.dry_run:
+    return
+  artifacts = [artifact for found in complete.values() for artifact in found.values()]
+  collect(artifacts, key, f"The datasets of {TASK} {version}")
+
+
+def datasets_of(collection, inputs):
+  """The `inputs` of a workflow for each dataset in a collection, by dataset id.
+
+  `inputs` gives the file of a dataset each input argument gets. A dataset that misses one of
+  those files is left out.
+  """
+  datasets = {}
+  for artifact in collection.ordered_artifacts:
+    path, file = artifact.key.removeprefix(f"{collection.key}/").rpartition("/")[::2]
+    # a collection of a single dataset, such as the test resources, holds its files directly
+    id = path or collection.key.rsplit("/", 1)[-1]
+    datasets.setdefault(id, {})[file] = artifact_uri(artifact)
+  return {
+    id: {input: found[file] for input, file in inputs.items()}
+    for id, found in datasets.items()
+    if all(file in found for file in inputs.values())
+  }
+
+
+def longest_key(prefix, dataset_ids, configs, longest_output):
+  """The longest key a stored output can get: <dataset_id>/<method_id>/<paramset_name>/<metric_id>/<file>."""
+  methods = [c for c in configs if c["namespace"] != "metrics"]
+  paramsets = ["default", *(name for c in methods for name in (c.get("info") or {}).get("variants") or {})]
+  segments = [
+    prefix,
+    max(dataset_ids, key=len),
+    max((c["name"] for c in methods), key=len),
+    max(paramsets, key=len),
+    max((c["name"] for c in configs if c["namespace"] == "metrics"), key=len),
+    longest_output,
+  ]
+  return "/".join(segments)
+
+
+def run_benchmark(
+  description,
+  *,
+  inputs,
+  longest_output,
+  component_namespaces=("control_methods", "methods", "metrics"),
+  workflow="run_benchmark",
+):
+  """Run the benchmark on de.NBI, publishing the results to `<task>/runs/run_<timestamp>/`.
+
+  Launches `workflow` on every dataset in a collection, by default the latest version of
+  `<task>/datasets/<version>` made by `collect_datasets()`. `inputs` gives the file of a dataset
+  each input argument of the workflow gets, `longest_output` the longest file name the workflow
+  can publish in a run. Each component in `component_namespaces` is registered as a transform
+  first, so that every run in `runs.yaml` records which version of the component it used.
+  """
+  parser = make_parser(description)
+  parser.add_argument("--datasets", help="the uid of the collection of datasets to run on (default: the latest of this version)")
+  parser.add_argument(
+    "--store-steps",
+    type=lambda value: value.split(","),
+    default=[],
+    help="comma-separated steps of which to also publish the outputs: method, metric (default: none)",
+  )
+  args = parser.parse_args()
+  revision = setup(args)
+
+  if args.datasets:
+    collection = ln.Collection.get(args.datasets)
+  else:
+    key = f"{TASK}/datasets/{dataset_version(revision, args.test)}"
+    collection = ln.Collection.filter(key=key).order_by("-created_at").first()
+    if collection is None:
+      raise SystemExit(f"No collection {key} in {INSTANCE}, see scripts/create_resources/collect_datasets.py")
+  uri = f"lamin://{INSTANCE}/collection/{collection.uid}"
+  datasets = datasets_of(collection, inputs)
+  if not datasets:
+    raise SystemExit(f"No complete datasets in {uri}")
+  print(f"Datasets from {uri} ({collection.key}): {', '.join(datasets)}")
+
+  root = revision.extract()
+  target_dirs = [path.parent for ns in component_namespaces for path in (root / "target/nextflow" / ns).glob("*/.config.vsh.yaml")]
+  configs = [yaml.safe_load((dir / ".config.vsh.yaml").read_text()) for dir in target_dirs]
+
+  run_id = datetime.now().strftime("run_%Y-%m-%d_%H-%M-%S")
+  prefix = f"{TASK}/runs/{run_id}"
+  check_key_length(longest_key(prefix, datasets, configs, longest_output))
+
+  # in a dry run, a component that was not registered yet has no uid
+  uids = register_components(target_dirs, root, create=not args.dry_run)
+  for name, uid in uids.items():
+    print(f"  {name}: {uid or 'not registered yet'}")
+
+  params = {
+    "param_list": [{"id": id, **dataset} for id, dataset in datasets.items()],
+    "component_uids": [f"{name}:{uid}" for name, uid in uids.items() if uid],
+  }
+  if args.store_steps:
+    params["store_steps"] = args.store_steps
+  labels = ",".join([TASK, "test" if args.test else "full"])
+  launch(workflow, params, prefix, revision, labels=labels, dry_run=args.dry_run)
+
+
+# --- the test resource scripts of a task: scripts/create_test_resources ---
+
+# whether the test resources are put in `resources_test/` instead of in LaminDB, set by start_test_resources()
+LOCAL = False
+
+LAMIN_URI = re.compile(r"lamin://(?P<instance>[^/]+/[^/]+)/(?P<kind>artifact|collection)/(?P<uid>\w+)")
+RELEASE_BRANCH = re.compile(r"origin/release/[0-9]+\.[0-9]+\.x")
+
+
+def start_test_resources(script, description):
+  """Parse the arguments of a test resource script and, unless it runs with `--local`, track it in LaminDB.
+
+  `script` is the path of the script (`__file__`). Test resources for the production instance
+  are made from a release, see `check_release_checkout()`.
+  """
+  global LOCAL
+  parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
+  parser.add_argument(
+    "--instance",
+    help=f"the LaminDB instance to store the test resources in (default: {DEFAULT_INSTANCE}); any other needs ALLOW_INSTANCE=1",
+  )
+  parser.add_argument(
+    "--local",
+    action="store_true",
+    help="put the test resources where scripts/sync_resources.sh would, instead of storing them in LaminDB",
+  )
+  args = parser.parse_args()
+
+  LOCAL = args.local
+  if LOCAL:
+    print("Running locally: the test resources go to resources_test/, nothing is written to LaminDB")
+    return
+  connect(args.instance)
+  if INSTANCE == PRODUCTION:
+    check_release_checkout()
+  track(Path(script).resolve().relative_to(REPO_ROOT).as_posix())
+
+
+def finish_test_resources():
+  if not LOCAL:
+    ln.finish()
+
+
+def check_release_checkout():
+  """Make sure the checkout is a commit of a release branch without changes to tracked files.
+
+  A release build pulls Docker images tagged with its version, which stay put; those of
+  build/main, or of a local build, change.
+  """
+  commit = git("rev-parse", "HEAD")
+  branches = [line.strip() for line in git("branch", "-r", "--contains", commit).splitlines()]
+  if not any(RELEASE_BRANCH.fullmatch(branch) for branch in branches):
+    raise RuntimeError(
+      f"Test resources for {PRODUCTION} are made from a release build: check out a commit of a release "
+      f"branch (e.g. the tag v1.0.0 on release/1.0.x) instead of {commit[:12]}"
+    )
+  if git("status", "--porcelain", "--untracked-files=no", "--", ":/", ":(top,exclude).lamin"):
+    raise RuntimeError(f"Test resources for {PRODUCTION} are made from a checkout without changes")
+
+
+def test_resource(path):
+  """The local copy of a test resource in `info.test_resources` of `_viash.yaml`.
+
+  `path` is where `scripts/sync_resources.sh` puts it, e.g.
+  `resources_test/common/cxg_mouse_pancreas_atlas/dataset.anndata.zarr`. The version in
+  `_viash.yaml` is the one that is used, so the test resources of the task are made from the
+  version its component tests get. With `--local`, it has to be synced already.
+  """
+  if LOCAL:
+    local = REPO_ROOT / path
+    if not local.exists():
+      raise FileNotFoundError(f"{path} not found, run scripts/sync_resources.sh first")
+    return local
+
+  for resource in (PROJECT_CONFIG.get("info") or {}).get("test_resources") or []:
+    dest, uri = resource["dest"].rstrip("/"), LAMIN_URI.fullmatch(resource["path"])
+    if uri is None or not (path == dest or path.startswith(f"{dest}/")):
+      continue
+    other = uri["instance"] != INSTANCE
+    if uri["kind"] == "artifact":
+      artifact = (ln.Artifact.connect(uri["instance"]) if other else ln.Artifact).get(uri["uid"])
+    else:
+      collection = (ln.Collection.connect(uri["instance"]) if other else ln.Collection).get(uri["uid"])
+      key = resource.get("strip_prefix", "") + path.removeprefix(dest).lstrip("/")
+      artifact = collection.artifacts.filter(key=key).one()
+    if not other:
+      return artifact.cache()
+    # tracked as an input, the record of an artifact of another instance would be copied into
+    # this one, so its uri is recorded in the parameters of the run instead
+    local = artifact.cache(is_run_input=False)
+    run = ln.context.run
+    run.params = {**(run.params or {}), "test_resources": {**(run.params or {}).get("test_resources", {}), path: resource["path"]}}
+    run.save()
+    return local
+  raise ValueError(f"No lamin:// test resource in _viash.yaml is synced to '{path}'")
+
+
+def viash_run(component, **args):
+  """Run a component of this repository, e.g. `methods/logistic_regression`."""
+  cmd = ["viash", "run", f"src/{component}/config.vsh.yaml", "--"]
+  for name, value in args.items():
+    cmd += [f"--{name}", str(value)]
+  subprocess.run(cmd, cwd=REPO_ROOT, check=True)
+
+
+def store_test_resources(output_dir, files, key, description):
+  """Store the files as a collection with `key` (see `save_collection()`), or with `--local` put
+  them where `scripts/sync_resources.sh` puts that collection."""
+  if not LOCAL:
+    return save_collection(output_dir, files, key, description)
+
+  # the `dest` of the collection in `_viash.yaml`, or its key if it is not listed there yet
+  resources = (PROJECT_CONFIG.get("info") or {}).get("test_resources") or []
+  dests = [resource["dest"] for resource in resources if resource.get("strip_prefix") == f"{key}/"]
+  dest = Path(os.path.abspath(REPO_ROOT / (dests[0] if dests else key)))
+  root = REPO_ROOT / "resources_test"
+  if not dest.is_relative_to(root) or dest == root:
+    raise ValueError(f"The collection '{key}' goes to {dest}, which is not a directory in {root}")
+  # like the sync, replace what is there, so it holds only the files of this run
+  if dest.is_dir() and not dest.is_symlink():
+    shutil.rmtree(dest)
+  else:
+    dest.unlink(missing_ok=True)
+  for file in files:
+    source, target = Path(output_dir) / file, dest / file
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_dir():
+      shutil.copytree(source, target)
+    else:
+      shutil.copy2(source, target)
+  print(f"Copied {len(files)} files to {dest}")
+  return dest
