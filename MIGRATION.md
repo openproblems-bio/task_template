@@ -59,7 +59,7 @@ Keep a checkout of `task_template` at `v2.0.0` next to the repository: most step
 **`_viash.yaml`**
 
 - [ ] `config_mods`: copy the line that sets the environment of the Docker engines (`ANNDATA_AUTO_SHARD_ZARR_V3=1` and the thread limits).
-- [ ] `repositories`: take `openproblems-bio/openproblems` from a release (`tag: v2.1.0`) instead of `build/main`, whose Docker images move.
+- [ ] `repositories`: keep `openproblems-bio/openproblems` on `tag: build/main` for now. Its latest release, `v2.1.0`, cannot read zarr stores or `runs.yaml`, so `run_benchmark` fails with it. Once it has a release that can, take that instead: the Docker images of `build/main` move.
 - [ ] `info.test_resources`: leave for now, see "Test resources".
 
 **File formats**
