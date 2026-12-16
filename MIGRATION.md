@@ -24,7 +24,7 @@ To migrate, work through the sections between the version of the repository and 
 ## From 1 to 2.0.0
 
 > [!NOTE]
-> 2.0.0 is not released yet. Everything up to and including "Rehearse on staging" was run with the template itself on 2026-12-15. "Release on production" was not: the production instance has no full common datasets yet.
+> Every step below was run with the release candidates of the template itself: the rehearsal on the staging instance on 2026-12-15, and the release on production on 2026-12-16, on seven scRNA-seq datasets of up to 1.1 million cells.
 
 Version 2 moves a task from S3 and h5ad files to [LaminDB](https://lamin.ai/openproblems-bio) and AnnData zarr stores, as [openproblems-bio/datasets](https://github.com/openproblems-bio/datasets) did for the common datasets.
 
@@ -59,7 +59,7 @@ Keep a checkout of `task_template` at `v2.0.0` next to the repository: most step
 **`_viash.yaml`**
 
 - [ ] `config_mods`: copy the line that sets the environment of the Docker engines (`ANNDATA_AUTO_SHARD_ZARR_V3=1` and the thread limits).
-- [ ] `repositories`: keep `openproblems-bio/openproblems` on `tag: build/main` for now. Its latest release, `v2.1.0`, cannot read zarr stores or `runs.yaml`, so `run_benchmark` fails with it. Once it has a release that can, take that instead: the Docker images of `build/main` move.
+- [ ] `repositories`: take `openproblems-bio/openproblems` at `tag: v2.2.0` or later. Earlier releases cannot read zarr stores or `runs.yaml`, so `run_benchmark` fails with them.
 - [ ] `info.test_resources`: leave for now, see "Test resources".
 
 **File formats**
@@ -67,6 +67,7 @@ Keep a checkout of `task_template` at `v2.0.0` next to the repository: most step
 - [ ] `src/api/file_*.yaml`: `type: anndata_zarr` instead of `h5ad`, and `*.anndata.zarr` in the examples. The score file is `type: json`. Multimodal and spatial tasks use the format of their common datasets (`*.mudata.zarr`, `*.spatialdata.zarr`).
 - [ ] Every Python component: `ad.read_zarr()` and `.write_zarr()` instead of `ad.read_h5ad()` and `.write_h5ad()`. Update the paths in the `## VIASH START` blocks.
 - [ ] Every metric: write the scores as json, as `src/metrics/accuracy/script.py` does.
+- [ ] A component that only needs part of a file, such as a control method that only uses `obs`: read that part with `ad.io.read_elem()`, as `src/control_methods/true_labels/script.py` does. `ad.read_zarr()` loads everything, which for the largest common datasets is more than 100 GB.
 - [ ] R components that write zarr: `anndataR::write_zarr()` writes a string in `uns` so that Python reads it back as `"['x']"` ([scverse/anndataR#608](https://github.com/scverse/anndataR/issues/608), open on 2026-12-15). Check what such a component writes before relying on it.
 
 **Workflows**
@@ -132,3 +133,4 @@ Only after the rehearsal:
 
 * nf-lamin does not link an input to a run when the input was stored with the Python API, which is how test resources are made. In the rehearsal, the run of `process_datasets.py --test` therefore has no input. Datasets that nf-lamin published are linked.
 * `collect_datasets.py` is not tracked as a run, so the collection it makes has no transform.
+* A common dataset that does not have the slots the task asks for, or that `process_dataset` fails on, is left out without the run failing. After `process_datasets.py`, compare the datasets that `collect_datasets.py` lists with the ones you expect.
