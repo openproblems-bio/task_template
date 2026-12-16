@@ -1,4 +1,5 @@
 import anndata as ad
+import zarr
 import numpy as np
 
 ## VIASH START
@@ -16,17 +17,22 @@ meta = {
 ## VIASH END
 
 print('Reading input files', flush=True)
-input_train = ad.read_zarr(par['input_train'])
-input_test = ad.read_zarr(par['input_test'])
+# read only the slots this method uses instead of the whole files with
+# ad.read_zarr(): the expression data of a large dataset takes a lot of memory
+input_train = zarr.open_group(par['input_train'], mode='r')
+input_test = zarr.open_group(par['input_test'], mode='r')
+obs_train = ad.io.read_elem(input_train['obs'])
+uns_train = ad.io.read_elem(input_train['uns'])
+obs_test = ad.io.read_elem(input_test['obs'])
 
 print('Compute label distribution', flush=True)
-label_distribution = input_train.obs["label"].value_counts()
+label_distribution = obs_train["label"].value_counts()
 label_distribution = label_distribution / label_distribution.sum()
 
 print('Generate predictions', flush=True)
 obs_label_pred = np.random.choice(
   label_distribution.index,
-  size=input_test.n_obs,
+  size=len(obs_test),
   replace=True,
   p=label_distribution
 )
@@ -34,14 +40,14 @@ obs_label_pred = np.random.choice(
 print("Write output AnnData to file", flush=True)
 output = ad.AnnData(
   uns={
-    'dataset_id': input_train.uns['dataset_id'],
-    'normalization_id': input_train.uns['normalization_id'],
+    'dataset_id': uns_train['dataset_id'],
+    'normalization_id': uns_train['normalization_id'],
     'method_id': meta['name']
   },
   obs={
     'label_pred': obs_label_pred
   }
 )
-output.obs_names = input_test.obs_names
+output.obs_names = obs_test.index
 
 output.write_zarr(par['output'])
