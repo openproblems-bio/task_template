@@ -97,6 +97,8 @@
 
 * `run_benchmark`: publish `report/` as one directory, so that it is registered in LaminDB as one artifact instead of one per file (PR #32).
 
+* Updated the `common` submodule: a branch that moved or a second release gets its own pipeline transform, instead of being tracked as the commit before (openproblems-bio/common_resources#51) (PR #33).
+
 ## BUGFIXES
 
 * The components of `openproblems-bio/openproblems` come from `build/main` again: its release `v2.1.0`, which PR #29 moved to, cannot read AnnData zarr stores or `runs.yaml`, so `run_benchmark` failed (PR #31).
@@ -113,3 +115,4 @@
 
 * `accuracy`: write `metric_values` as a list to match `metric_ids` (PR #22).
 
+* `control_methods/true_labels` and `control_methods/random_labels`: read only `obs` and `uns` of their inputs with `ad.io.read_elem()` instead of the whole files, so they no longer run out of memory on a large dataset (PR #33).

@@ -267,7 +267,8 @@ def checkout(revision):
   other than the default one, since the Docker images of a moving branch cannot be rebuilt.
   """
   git("fetch", "--quiet", "origin", revision)
-  commit = git("rev-parse", "FETCH_HEAD")
+  # an annotated tag is an object of its own: take the commit it points to
+  commit = git("rev-parse", "FETCH_HEAD^{commit}")
   version = str(yaml.safe_load(git("show", f"{commit}:_viash.yaml"))["version"])
   revision = Revision(name=revision, commit=commit, version=version)
   if (INSTANCE == PRODUCTION or INSTANCE != DEFAULT_INSTANCE) and revision.release is None:
@@ -342,9 +343,13 @@ def pipeline_transform(workflow, revision, create=True):
     version = revision.commit[:12]
   transform = ln.Transform.filter(key=key, version_tag=version).first()
   if transform is None and create:
+    # without `revises`, LaminDB hands back the latest transform of the key instead of making
+    # a new version, as these have no source code: the run would be tracked as an older commit
+    latest = ln.Transform.filter(key=key, is_latest=True).first()
     transform = ln.Transform(
       key=key,
       version_tag=version,
+      revises=latest,
       kind="pipeline",
       reference=f"{REPO_URL}/tree/{revision.commit}",
       reference_type="url",

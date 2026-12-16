@@ -3622,7 +3622,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/data_processors/process_dataset",
     "viash_version" : "0.9.7",
-    "git_commit" : "23eaa788f1f3b05cf7fb55cbe7e4fbc42eb758d8",
+    "git_commit" : "f7f9f29abbd5f1137e3e5e059e7dd5d286cd05e1",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {

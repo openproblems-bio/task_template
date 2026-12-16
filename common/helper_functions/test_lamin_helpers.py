@@ -63,22 +63,33 @@ def fake_lamindb(instance):
 
 
 class Transform:
-  """A stand-in for ln.Transform that keeps what was saved."""
+  """A stand-in for ln.Transform that keeps what was saved.
+
+  Like LaminDB does for a transform without source code, it gives the latest transform of a
+  key back instead of a new version, unless it is told which transform the new one revises.
+  """
 
   saved = []
 
-  def __init__(self, **fields):
-    self.__dict__.update(fields)
+  def __init__(self, revises=None, **fields):
+    latest = Transform.filter(key=fields["key"], is_latest=True).first()
+    if latest is not None and revises is None:
+      self.__dict__.update(latest.__dict__)
+      return
+    self.__dict__.update(fields, revises=revises, is_latest=True)
     self.uid = f"transform{len(Transform.saved)}"
     self.projects = SimpleNamespace(add=lambda project: None)
 
   def save(self):
-    Transform.saved.append(self)
+    if all(t.uid != self.uid for t in Transform.saved):
+      if self.revises is not None:
+        self.revises.is_latest = False
+      Transform.saved.append(self)
     return self
 
   @classmethod
-  def filter(cls, key, version_tag):
-    found = [t for t in cls.saved if t.key == key and t.version_tag == version_tag]
+  def filter(cls, **fields):
+    found = [t for t in cls.saved if all(getattr(t, name) == value for name, value in fields.items())]
     return SimpleNamespace(first=lambda: found[0] if found else None)
 
 
@@ -125,6 +136,7 @@ def helpers(tmp_path, monkeypatch):
   git(origin, "checkout", "-q", "--orphan", "release/1.0.x")
   commits["v1.0.0"] = commit(origin, "1.0.0")
   git(origin, "tag", "v1.0.0")
+  git(origin, "tag", "-a", "-m", "the same release", "v1.0.0-annotated")
   git(origin, "checkout", "-q", "main")
 
   repo = tmp_path / "task_x"
@@ -197,6 +209,8 @@ def test_checkout_looks_up_a_branch_and_a_tag(helpers):
   assert (branch.commit, branch.version, branch.release) == (helpers.test.commits["build/main"], "build_main", None)
   tag = helpers.checkout("v1.0.0")
   assert (tag.commit, tag.version, tag.release) == (helpers.test.commits["v1.0.0"], "1.0.0", "v1.0")
+  # the commit of an annotated tag, not the tag object
+  assert helpers.checkout("v1.0.0-annotated").commit == helpers.test.commits["v1.0.0"]
 
 
 def test_production_only_takes_a_release(helpers, monkeypatch):
@@ -251,6 +265,21 @@ def test_pipeline_transform_is_made_once(helpers):
   assert helpers.pipeline_transform("run_benchmark", revision) is first
   assert helpers.pipeline_transform("process_datasets", revision) is not first
   assert len(Transform.saved) == 2
+
+
+def test_pipeline_transform_of_a_moved_branch(helpers):
+  before = helpers.Revision(name="build/main", commit="b" * 40, version="build_main")
+  after = helpers.Revision(name="build/main", commit="c" * 40, version="build_main")
+
+  first = helpers.pipeline_transform("run_benchmark", before)
+  second = helpers.pipeline_transform("run_benchmark", after)
+
+  # a new version of the same transform, not the one of the commit before
+  assert second.uid != first.uid
+  assert second.version_tag == "build/main@ccccccc"
+  assert second.reference == f"{REPO_URL}/tree/{'c' * 40}"
+  assert second.revises is first
+  assert helpers.pipeline_transform("run_benchmark", before) is first
 
 
 def launched(helpers, monkeypatch, tmp_path, **kwargs):
