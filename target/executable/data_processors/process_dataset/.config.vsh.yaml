@@ -1,6 +1,6 @@
 name: "process_dataset"
 namespace: "data_processors"
-version: "2.0.0-rc3"
+version: "2.0.0"
 argument_groups:
 - name: "Arguments"
   arguments:
@@ -349,7 +349,7 @@ repositories:
 - type: "github"
   name: "openproblems"
   repo: "openproblems-bio/openproblems"
-  tag: "build/main"
+  tag: "v2.2.0"
 license: "MIT"
 links:
   repository: "https://github.com/openproblems-bio/task_template"
@@ -407,11 +407,11 @@ build_info:
   output: "target/executable/data_processors/process_dataset"
   executable: "target/executable/data_processors/process_dataset/process_dataset"
   viash_version: "0.9.7"
-  git_commit: "f7f9f29abbd5f1137e3e5e059e7dd5d286cd05e1"
+  git_commit: "09a6e2a6ed89b6fc6135fa9622b9b07b8edbdd08"
   git_remote: "https://github.com/openproblems-bio/task_template"
 package_config:
   name: "task_template"
-  version: "2.0.0-rc3"
+  version: "2.0.0"
   label: "Template"
   summary: "A one sentence summary of purpose and methodology. Used for creating an\
     \ overview tables."
@@ -437,7 +437,7 @@ package_config:
   - type: "github"
     name: "openproblems"
     repo: "openproblems-bio/openproblems"
-    tag: "build/main"
+    tag: "v2.2.0"
   viash_version: "0.9.7"
   source: "src"
   target: "target"
