@@ -1,10 +1,8 @@
-# task_template x.y.z
+# task_template 2.0.0
+
+Moves a task from S3 and h5ad files to LaminDB and AnnData zarr stores. See [MIGRATION.md](MIGRATION.md) for what to change in a task repository.
 
 ## BREAKING CHANGES
-
-<!-- * Restructured `src` directory (PR #3). -->
-
-* `run_benchmark`: replaced `--method_ids` with `--methods_include`/`--methods_exclude` and added `--metrics_include`/`--metrics_exclude` (PR #20).
 
 * All datasets, solutions and predictions are AnnData zarr stores (`*.anndata.zarr`) instead of h5ad files, and metrics write their scores to a json file (PR #24).
 
@@ -25,18 +23,6 @@
 * `run_benchmark`: the id of a run is the chain of steps that led to it (`<dataset_id>/<method_id>/<paramset_name>/<metric_id>`), and scores are tagged with `run_ids`, `metric_component` and `metric_run_id` (PR #24).
 
 ## NEW FUNCTIONALITY
-
-* Added `control_methods/true_labels` component (PR #5).
-
-* Added `methods/logistic_regression` component (PR #5).
-
-* Added `metrics/accuracy` component (PR #5).
-
-* Added `control_methods/random_labels` component (PR #22).
-
-* `run_benchmark`: run parameterised methods once per named paramset from `info.variants` or the new `--paramsets` file, tag scores with `paramset_name`/`paramset`, and allow `--methods_include`/`--methods_exclude` to target `<method_id>.<paramset_name>`, using the new paramset helpers in `common/nextflow_helpers/helper.nf` (PR #23).
-
-* `methods/logistic_regression`: added an `--inverse_regularization_strength` argument with three `info.variants` as an example of a parameterised method (PR #23).
 
 * `run_benchmark`: added `--store_steps` to also publish the outputs of the methods and/or metrics, which are otherwise left in the work directory (PR #24).
 
@@ -60,6 +46,56 @@
 
 * Added `MIGRATION.md`, which lists what to change in a task repository to follow a newer version of the template, starting with the move from version 1 to 2.0.0 (PR #29).
 
+## MINOR CHANGES
+
+* `process_datasets.py`: the common datasets are looked up under the `datasets/scrnaseq/` prefix that `openproblems-bio/datasets` v0.2.0 publishes to production, instead of `scrnaseq/` (PR #29).
+
+* `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py`: takes the common test dataset from the version in `info.test_resources` of `_viash.yaml` instead of a hardcoded uid (PR #29).
+
+* Updated the `common` submodule: launching on the production instance always needs a release, also when it is the default instance of the repository (openproblems-bio/common_resources#50) (PR #29).
+
+* Build workflow: updated `viash-io/viash-actions` to v7 (PR #29).
+
+* `run_benchmark`: publish `report/` as one directory, so that it is registered in LaminDB as one artifact instead of one per file (PR #32).
+
+* Updated the `common` submodule: a branch that moved or a second release gets its own pipeline transform, instead of being tracked as the commit before (openproblems-bio/common_resources#51) (PR #33).
+
+* The components of `openproblems-bio/openproblems` come from its release `v2.2.0`, the first that reads AnnData zarr stores and `runs.yaml` (PR #31, PR #34).
+
+## BUGFIXES
+
+* Runs on de.NBI are tracked again: launched by commit, nf-lamin could not register the run, and its outputs ended up in the storage of the instance without being registered. The launch scripts now make the transform of the workflow themselves and pass it to nf-lamin (openproblems-bio/common_resources#50) (PR #29).
+
+* `scripts/sync_resources.sh`: download the `lamin://` test resources, by updating the `common` submodule to openproblems-bio/common_resources#49 (PR #28).
+
+* `scripts/run_benchmark/run_test_local.sh` and `src/workflows/process_datasets/test.sh`: use the v1 config parser of Nextflow, since the strict parser, the default in recent Nextflow versions, rejects the config Viash generates (viash-io/viash#806), and no longer pin Nextflow 24.04.3, which does not run on Java 25 (PR #27).
+
+* Scripts run with `uv`: require Python `<3.15`, since `h5py` has no wheels for 3.15 yet (PR #27).
+
+* `control_methods/true_labels` and `control_methods/random_labels`: read only `obs` and `uns` of their inputs with `ad.io.read_elem()` instead of the whole files, so they no longer run out of memory on a large dataset (PR #33).
+
+# task_template 1.0.0
+
+The template before it was versioned: every change up to PR #23. It has no tag.
+
+## BREAKING CHANGES
+
+* `run_benchmark`: replaced `--method_ids` with `--methods_include`/`--methods_exclude` and added `--metrics_include`/`--metrics_exclude` (PR #20).
+
+## NEW FUNCTIONALITY
+
+* Added `control_methods/true_labels` component (PR #5).
+
+* Added `methods/logistic_regression` component (PR #5).
+
+* Added `metrics/accuracy` component (PR #5).
+
+* Added `control_methods/random_labels` component (PR #22).
+
+* `run_benchmark`: run parameterised methods once per named paramset from `info.variants` or the new `--paramsets` file, tag scores with `paramset_name`/`paramset`, and allow `--methods_include`/`--methods_exclude` to target `<method_id>.<paramset_name>`, using the new paramset helpers in `common/nextflow_helpers/helper.nf` (PR #23).
+
+* `methods/logistic_regression`: added an `--inverse_regularization_strength` argument with three `info.variants` as an example of a parameterised method (PR #23).
+
 ## MAJOR CHANGES
 
 * Updated `api` files (PR #5).
@@ -74,8 +110,7 @@
 
 * Updated `README.md` (PR #5).
 
-* `run_benchmark`: write the commit the workflow ran from and the launch time into
-  `task_info.yaml`, instead of publishing `_viash.yaml` verbatim (PR #18).
+* `run_benchmark`: write the commit the workflow ran from and the launch time into `task_info.yaml`, instead of publishing `_viash.yaml` verbatim (PR #18).
 
 * Updated to Viash 0.9.7 (PR #19).
 
@@ -87,32 +122,8 @@
 
 * Added a placeholder `thumbnail.svg` and scoped the common test resources to `cxg_mouse_pancreas_atlas` (PR #21).
 
-* `process_datasets.py`: the common datasets are looked up under the `datasets/scrnaseq/` prefix that `openproblems-bio/datasets` v0.2.0 publishes to production, instead of `scrnaseq/` (PR #29).
-
-* `scripts/create_test_resources/cxg_mouse_pancreas_atlas.py`: takes the common test dataset from the version in `info.test_resources` of `_viash.yaml` instead of a hardcoded uid (PR #29).
-
-* Updated the `common` submodule: launching on the production instance always needs a release, also when it is the default instance of the repository (openproblems-bio/common_resources#50) (PR #29).
-
-* Build workflow: updated `viash-io/viash-actions` to v7 (PR #29).
-
-* `run_benchmark`: publish `report/` as one directory, so that it is registered in LaminDB as one artifact instead of one per file (PR #32).
-
-* Updated the `common` submodule: a branch that moved or a second release gets its own pipeline transform, instead of being tracked as the commit before (openproblems-bio/common_resources#51) (PR #33).
-
 ## BUGFIXES
-
-* The components of `openproblems-bio/openproblems` come from `build/main` again: its release `v2.1.0`, which PR #29 moved to, cannot read AnnData zarr stores or `runs.yaml`, so `run_benchmark` failed (PR #31).
-
-* Runs on de.NBI are tracked again: launched by commit, nf-lamin could not register the run, and its outputs ended up in the storage of the instance without being registered. The launch scripts now make the transform of the workflow themselves and pass it to nf-lamin (openproblems-bio/common_resources#50) (PR #29).
-
-* `scripts/sync_resources.sh`: download the `lamin://` test resources, by updating the `common` submodule to openproblems-bio/common_resources#49 (PR #28).
-
-* `scripts/run_benchmark/run_test_local.sh` and `src/workflows/process_datasets/test.sh`: use the v1 config parser of Nextflow, since the strict parser, the default in recent Nextflow versions, rejects the config Viash generates (viash-io/viash#806), and no longer pin Nextflow 24.04.3, which does not run on Java 25 (PR #27).
-
-* Scripts run with `uv`: require Python `<3.15`, since `h5py` has no wheels for 3.15 yet (PR #27).
 
 * `process_dataset`: also seed `np.random` when `--seed` is set (PR #22).
 
 * `accuracy`: write `metric_values` as a list to match `metric_ids` (PR #22).
-
-* `control_methods/true_labels` and `control_methods/random_labels`: read only `obs` and `uns` of their inputs with `ad.io.read_elem()` instead of the whole files, so they no longer run out of memory on a large dataset (PR #33).

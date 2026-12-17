@@ -81,7 +81,5 @@ repositories:
   - name: openproblems
     type: github
     repo: openproblems-bio/openproblems
-    # build/main until openproblems has a release with AnnData zarr and runs.yaml support:
-    # v2.1.0 has neither, so run_benchmark fails with it
-    tag: build/main # Step 9: Set this to the latest release
+    tag: v2.2.0 # Step 9: Set this to the latest release
 # Step 10: High five yourself!
