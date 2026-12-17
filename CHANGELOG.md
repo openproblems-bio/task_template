@@ -60,9 +60,9 @@ Moves a task from S3 and h5ad files to LaminDB and AnnData zarr stores. See [MIG
 
 * Updated the `common` submodule: a branch that moved or a second release gets its own pipeline transform, instead of being tracked as the commit before (openproblems-bio/common_resources#51) (PR #33).
 
-## BUGFIXES
+* The components of `openproblems-bio/openproblems` come from its release `v2.2.0`, the first that reads AnnData zarr stores and `runs.yaml` (PR #31, PR #34).
 
-* The components of `openproblems-bio/openproblems` come from `build/main` again: its release `v2.1.0`, which PR #29 moved to, cannot read AnnData zarr stores or `runs.yaml`, so `run_benchmark` failed (PR #31).
+## BUGFIXES
 
 * Runs on de.NBI are tracked again: launched by commit, nf-lamin could not register the run, and its outputs ended up in the storage of the instance without being registered. The launch scripts now make the transform of the workflow themselves and pass it to nf-lamin (openproblems-bio/common_resources#50) (PR #29).
 
