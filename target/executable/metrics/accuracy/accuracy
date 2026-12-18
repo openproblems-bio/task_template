@@ -454,9 +454,9 @@ ENV OPENBLAS_NUM_THREADS=4
 ENV MKL_NUM_THREADS=4
 ENV NUMBA_NUM_THREADS=4
 LABEL org.opencontainers.image.description="Companion container for running component metrics accuracy"
-LABEL org.opencontainers.image.created="2026-12-18T13:23:31Z"
+LABEL org.opencontainers.image.created="2026-12-18T13:24:43Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_template"
-LABEL org.opencontainers.image.revision="99690f31c692220c0d67a7d7a6c70b49d979d334"
+LABEL org.opencontainers.image.revision="392c792a8879918d1757ed97d2defa8f82b8f7fb"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

@@ -14,7 +14,7 @@ A release of the template is the tag `vMAJOR.MINOR.PATCH`. A task repository rec
 
 ```yaml
 info:
-  task_template_version: 2.0.0
+  task_template_version: 2.0.1
 ```
 
 A repository without this field follows version 1: datasets as h5ad files, test resources and results on S3.
@@ -141,3 +141,10 @@ Only after the rehearsal:
 * nf-lamin does not link an input to a run when the input was stored with the Python API, which is how test resources are made. In the rehearsal, the run of `process_datasets.py --test` therefore has no input. Datasets that nf-lamin published are linked.
 * `collect_datasets.py` is not tracked as a run, so the collection it makes has no transform.
 * A common dataset that does not have the slots the task asks for, or that `process_dataset` fails on, is left out without the run failing. After `process_datasets.py`, compare the datasets that `collect_datasets.py` lists with the ones you expect.
+
+## From 2.0.0 to 2.0.1
+
+2.0.1 changes nothing in how a task works. It adds one step to the section above that 2.0.0 left out: the format of the common datasets in `src/api/file_common_dataset.yaml`, under "File formats".
+
+- [ ] If the repository was migrated before that step was there, do it now.
+- [ ] Set `info.task_template_version: 2.0.1`.

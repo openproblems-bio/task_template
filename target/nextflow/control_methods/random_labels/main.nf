@@ -3502,7 +3502,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/control_methods/random_labels",
     "viash_version" : "0.9.7",
-    "git_commit" : "99690f31c692220c0d67a7d7a6c70b49d979d334",
+    "git_commit" : "392c792a8879918d1757ed97d2defa8f82b8f7fb",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {
@@ -3512,7 +3512,7 @@ meta = [
     "summary" : "A one sentence summary of purpose and methodology. Used for creating an overview tables.",
     "description" : "Provide a clear and concise description of your task, detailing the specific problem it aims\nto solve. Outline the input data types, the expected output, and any assumptions or constraints.\nBe sure to explain any terminology or concepts that are essential for understanding the task.\n\nExplain the motivation behind your proposed task. Describe the biological or computational \nproblem you aim to address and why it's important. Discuss the current state of research in\nthis area and any gaps or challenges that your task could help address. This section \nshould convince readers of the significance and relevance of your task.\n",
     "info" : {
-      "task_template_version" : "2.0.0",
+      "task_template_version" : "2.0.1",
       "image" : "thumbnail.svg",
       "test_resources" : [
         {
