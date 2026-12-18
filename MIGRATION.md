@@ -14,7 +14,7 @@ A release of the template is the tag `vMAJOR.MINOR.PATCH`. A task repository rec
 
 ```yaml
 info:
-  task_template_version: 2.0.0
+  task_template_version: 2.0.1
 ```
 
 A repository without this field follows version 1: datasets as h5ad files, test resources and results on S3.
@@ -65,6 +65,13 @@ Keep a checkout of `task_template` at `v2.0.0` next to the repository: most step
 **File formats**
 
 - [ ] `src/api/file_*.yaml`: `type: anndata_zarr` instead of `h5ad`, and `*.anndata.zarr` in the examples. The score file is `type: json`. Multimodal and spatial tasks use the format of their common datasets (`*.mudata.zarr`, `*.spatialdata.zarr`).
+- [ ] `src/api/file_common_dataset.yaml`: follow the format of the common datasets, which changed with `openproblems-bio/datasets` v0.2.0. Take the definition of every slot the task reads from [`file_scrnaseq_dataset.yaml`](https://github.com/openproblems-bio/datasets/blob/main/src/api/file_scrnaseq_dataset.yaml) and the files it merges (`file_multimodal_dataset.yaml` and `file_spatial_dataset.yaml` for the other modalities). Do the same for the fields that other files of the task take over from it, such as the `dataset_*` fields of `file_solution.yaml`, and for the components that read them. What changed:
+  - `dataset_reference` is a list of DOIs. A publication without a DOI is given by its BibTeX entry on one line, a value that starts with `@`, from `datasets` v0.2.1 on; before, it was a key in `common/library.bib`.
+  - `dataset_organism` is the name of the organism as in `obs.organism`, such as `Mus musculus` instead of `mus_musculus`, or `mixed` when the cells differ. It is one value and always there.
+  - `dataset_url` is always there, and links to the record of the data instead of to the paper.
+  - `dataset_technology` and `dataset_organ` are gone: use `dataset_assay` and `dataset_tissue`, which also have an `_ontology_term_id`.
+  - New in `uns`: the licence (`dataset_license`, `dataset_license_url`, `dataset_data_access`), the source (`dataset_source_id`, `dataset_source_version`), how the data was made (`dataset_genome_reference`, `dataset_gene_annotation`, `dataset_gene_panel`, `dataset_cell_filtering`), who made the counts and each annotation (`counts_source`, `cell_type_source`, `cell_type_method`, ...) and `dataset_schema_version`. Add the ones the task uses, or wants to keep in its own datasets.
+  - In `obs`, `organism` and the ontology term ids (`cell_type_ontology_term_id`, `assay_ontology_term_id`, `tissue_ontology_term_id`, ...) are in every scRNA-seq dataset. `cell_type` and `batch` are still optional: requiring one restricts the task to the datasets that have it.
 - [ ] Every Python component: `ad.read_zarr()` and `.write_zarr()` instead of `ad.read_h5ad()` and `.write_h5ad()`. Update the paths in the `## VIASH START` blocks.
 - [ ] Every metric: write the scores as json, as `src/metrics/accuracy/script.py` does.
 - [ ] A component that only needs part of a file, such as a control method that only uses `obs`: read that part with `ad.io.read_elem()`, as `src/control_methods/true_labels/script.py` does. `ad.read_zarr()` loads everything, which for the largest common datasets is more than 100 GB.
@@ -134,3 +141,10 @@ Only after the rehearsal:
 * nf-lamin does not link an input to a run when the input was stored with the Python API, which is how test resources are made. In the rehearsal, the run of `process_datasets.py --test` therefore has no input. Datasets that nf-lamin published are linked.
 * `collect_datasets.py` is not tracked as a run, so the collection it makes has no transform.
 * A common dataset that does not have the slots the task asks for, or that `process_dataset` fails on, is left out without the run failing. After `process_datasets.py`, compare the datasets that `collect_datasets.py` lists with the ones you expect.
+
+## From 2.0.0 to 2.0.1
+
+2.0.1 changes nothing in how a task works. It adds one step to the section above that 2.0.0 left out: the format of the common datasets in `src/api/file_common_dataset.yaml`, under "File formats".
+
+- [ ] If the repository was migrated before that step was there, do it now.
+- [ ] Set `info.task_template_version: 2.0.1`.
