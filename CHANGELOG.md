@@ -1,3 +1,13 @@
+# task_template 2.0.1
+
+## MINOR CHANGES
+
+* `src/api/file_common_dataset.yaml` and `file_solution.yaml`: follow the format of the common datasets of `openproblems-bio/datasets` v0.2.1, in which `dataset_url` and `dataset_organism` are required and `dataset_reference` holds DOIs or BibTeX entries (PR #35).
+
+## DOCUMENTATION
+
+* `MIGRATION.md`: added the step to bring `src/api/file_common_dataset.yaml` in line with the format of the common datasets, which the steps of 2.0.0 left out (PR #35).
+
 # task_template 2.0.0
 
 Moves a task from S3 and h5ad files to LaminDB and AnnData zarr stores. See [MIGRATION.md](MIGRATION.md) for what to change in a task repository.

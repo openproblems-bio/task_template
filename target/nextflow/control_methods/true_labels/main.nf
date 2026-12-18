@@ -3271,45 +3271,45 @@ meta = [
                 {
                   "type" : "string",
                   "name" : "dataset_id",
-                  "description" : "A unique identifier for the dataset",
+                  "description" : "A unique identifier for the dataset.",
                   "required" : true
                 },
                 {
-                  "name" : "dataset_name",
                   "type" : "string",
-                  "description" : "Nicely formatted name.",
+                  "name" : "dataset_name",
+                  "description" : "A human-readable name for the dataset.",
                   "required" : true
                 },
                 {
                   "type" : "string",
                   "name" : "dataset_url",
-                  "description" : "Link to the original source of the dataset.",
-                  "required" : false
+                  "description" : "Link to the record of the original data: the page of the repository, portal or vendor it was downloaded from.",
+                  "required" : true
                 },
                 {
-                  "name" : "dataset_reference",
                   "type" : "string",
-                  "description" : "Bibtex reference of the paper in which the dataset was published.",
+                  "name" : "dataset_reference",
+                  "description" : "Publications that describe the dataset: the DOI of each, such as `10.1038/s41587-023-01881-x`, or its complete BibTeX entry on one line, such as `@misc{key, title = {A title}, year = {2020}}`, when it has no DOI.",
                   "required" : false,
                   "multiple" : true
                 },
                 {
-                  "name" : "dataset_summary",
                   "type" : "string",
+                  "name" : "dataset_summary",
                   "description" : "Short description of the dataset.",
                   "required" : true
                 },
                 {
-                  "name" : "dataset_description",
                   "type" : "string",
+                  "name" : "dataset_description",
                   "description" : "Long description of the dataset.",
                   "required" : true
                 },
                 {
-                  "name" : "dataset_organism",
                   "type" : "string",
-                  "description" : "The organism of the sample in the dataset.",
-                  "required" : false
+                  "name" : "dataset_organism",
+                  "description" : "The organism of every observation, such as `Mus musculus`, or `mixed` when the observations differ.",
+                  "required" : true
                 },
                 {
                   "type" : "string",
@@ -3502,7 +3502,7 @@ meta = [
     "engine" : "docker",
     "output" : "target/nextflow/control_methods/true_labels",
     "viash_version" : "0.9.7",
-    "git_commit" : "09a6e2a6ed89b6fc6135fa9622b9b07b8edbdd08",
+    "git_commit" : "99690f31c692220c0d67a7d7a6c70b49d979d334",
     "git_remote" : "https://github.com/openproblems-bio/task_template"
   },
   "package_config" : {

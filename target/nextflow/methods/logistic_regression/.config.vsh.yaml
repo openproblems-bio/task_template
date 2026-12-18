@@ -271,7 +271,7 @@ build_info:
   output: "target/nextflow/methods/logistic_regression"
   executable: "target/nextflow/methods/logistic_regression/main.nf"
   viash_version: "0.9.7"
-  git_commit: "09a6e2a6ed89b6fc6135fa9622b9b07b8edbdd08"
+  git_commit: "99690f31c692220c0d67a7d7a6c70b49d979d334"
   git_remote: "https://github.com/openproblems-bio/task_template"
 package_config:
   name: "task_template"
